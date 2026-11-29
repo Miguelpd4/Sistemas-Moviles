@@ -27,7 +27,7 @@ export async function getHistory(myId: string): Promise<HistoryData> {
   const sessions = await supabase
     .from('sessions')
     .select(
-      'id, started_at, ended_at, created_at, destination_name, cars ( name, nfc_code, make, model, version, color, photo_path, model_image_url )',
+      'id, started_at, ended_at, created_at, destination_name, is_demo, cars ( name, nfc_code, make, model, version, color, photo_path, model_image_url )',
     )
     .in('id', ids)
     .eq('status', 'finalizada');
@@ -56,6 +56,7 @@ export async function getHistory(myId: string): Promise<HistoryData> {
       endedAt: row.ended_at,
       createdAt: row.created_at,
       destinationName: row.destination_name,
+      isDemo: row.is_demo === true,
       car: {
         name: row.cars?.name ?? 'Coche',
         nfcCode: row.cars?.nfc_code ?? '',

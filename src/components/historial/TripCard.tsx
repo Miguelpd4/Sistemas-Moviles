@@ -46,6 +46,7 @@ function TripCardBase({ trip, onPress }: Props) {
         <View style={styles.flex}>
           <AppText variant="caption" color={colors.primaryText}>
             {tripDateLabel(trip.date)}
+            {trip.isDemo ? ' · Demostración' : ''}
           </AppText>
           <AppText variant="heading" numberOfLines={1}>
             {title}

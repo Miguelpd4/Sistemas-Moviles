@@ -68,7 +68,7 @@ export default function ViajeScreen() {
 
       <View style={styles.hero} accessible accessibilityLabel={`Habéis recorrido ${formatKm(distance)}`}>
         <Glow cy={0.9} />
-        <Badge label="Midiendo con el GPS del conductor" tone="live" />
+        <Badge label={session.isDemo ? "Demostración: el coche avanza solo" : "Midiendo con el GPS del conductor"} tone="live" />
         <AppText variant="hero" style={styles.big}>
           {formatKm(distance)}
         </AppText>

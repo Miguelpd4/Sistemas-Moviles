@@ -24,6 +24,17 @@ export async function startTrip(sessionId: string, fuelPrice: number, lat: numbe
   if (error) throw toAppError(error, 'No se ha podido iniciar el viaje.');
 }
 
+/** #77 · Viaje de demostración: como startTrip, pero el coche avanza solo por la ruta (hace falta destino). */
+export async function startDemoTrip(sessionId: string, fuelPrice: number, lat: number, lon: number): Promise<void> {
+  const { error } = await supabase.rpc('start_demo_trip', {
+    p_session_id: sessionId,
+    p_fuel_price: fuelPrice,
+    p_lat: lat,
+    p_lon: lon,
+  });
+  if (error) throw toAppError(error, 'No se ha podido empezar la demostración.');
+}
+
 export async function endTrip(sessionId: string, distanceM: number, lat: number | null, lon: number | null): Promise<void> {
   const { error } = await supabase.rpc('end_trip', {
     p_session_id: sessionId,
