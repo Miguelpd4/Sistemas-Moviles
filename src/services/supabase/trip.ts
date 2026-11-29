@@ -66,3 +66,18 @@ export async function updateMetrics(sessionId: string, distanceM: number, last: 
     .eq('session_id', sessionId);
   if (error) throw toAppError(error, 'No se ha podido actualizar la distancia.');
 }
+
+export type TripPointRow = { id: number; lat: number; lon: number; accuracy_m: number | null; recorded_at: string };
+
+/** Puntos GPS del viaje a partir de `afterId` (para el reparto por tramos en vivo). */
+export async function getTripPoints(sessionId: string, afterId = 0): Promise<TripPointRow[]> {
+  const { data, error } = await supabase
+    .from('trip_points')
+    .select('id, lat, lon, accuracy_m, recorded_at')
+    .eq('session_id', sessionId)
+    .gt('id', afterId)
+    .order('id', { ascending: true })
+    .limit(2000);
+  if (error) throw toAppError(error, 'No se han podido cargar los puntos del viaje.');
+  return data;
+}

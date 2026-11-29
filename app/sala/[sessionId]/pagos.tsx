@@ -54,7 +54,7 @@ export default function PagosScreen() {
         </>
       ) : (
         <>
-          <TripEstimate extrasCents={extras.reduce((sum, expense) => sum + expense.amount_cents, 0)} />
+          <TripEstimate extras={extras} />
           <View style={styles.block}>
             <SectionHeader title="Peajes y parking" aside={extras.length > 0 ? String(extras.length) : undefined} />
             <ExpenseList expenses={extras} names={names} myId={myId} onRemove={remove} />

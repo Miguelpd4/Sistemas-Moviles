@@ -8,8 +8,10 @@ import { TripMapCard } from '@/components/viaje/TripMapCard';
 import { useNow } from '@/hooks/useNow';
 import { useSession } from '@/hooks/useSession';
 import { useTripMetrics } from '@/hooks/useTripMetrics';
+import { useTripShares } from '@/hooks/useTripShares';
 import { formatDuration, formatEuros, formatKm } from '@/lib/format';
-import { fuelCostCents, splitEqually } from '@/lib/split';
+import { fuelCostCents } from '@/lib/split';
+import type { ExtraExpense } from '@/lib/stretches';
 import { averageSpeedKmh, formatFuelPrice } from '@/lib/tripStatus';
 import { radius, spacing, useStyles, useTheme, type Palette } from '@/theme';
 
@@ -32,8 +34,9 @@ export default function ViajeScreen() {
   const speed = averageSpeedKmh(distance, seconds);
   const price = session?.fuelPriceEurL ?? null;
   const cost = price && session ? fuelCostCents(distance, session.consumptionL100km, price) : 0;
-  const ids = members.map((member) => member.user_id);
-  const share = ids.length > 0 ? Math.max(...Object.values(splitEqually(cost, ids))) : 0;
+  const { shares, km } = useTripShares(cost, NO_EXTRAS);
+  const share = myId !== null ? (shares[myId] ?? 0) : 0;
+  const myKm = myId !== null ? (km[myId] ?? 0) : 0;
   const carLat = metrics?.last_lat ?? null;
   const carLon = metrics?.last_lon ?? null;
   const car = useMemo(() => (carLat !== null && carLon !== null ? { lat: carLat, lon: carLon } : null), [carLat, carLon]);
@@ -88,14 +91,14 @@ export default function ViajeScreen() {
         </View>
         <View style={styles.costRow}>
           <AppText color={colors.textSecondary} style={styles.flex}>
-            Te tocaría pagar (a partes iguales, conductor incluido)
+            Te tocaría pagar por tus {formatKm(myKm)} en el coche
           </AppText>
           <AppText variant="heading" color={colors.primaryText}>
             {formatEuros(share)}
           </AppText>
         </View>
         <AppText variant="caption" color={colors.textTertiary}>
-          El reparto definitivo, con peajes y parking, se hace al terminar el viaje.
+          Cada uno paga la gasolina de los km que va dentro, conductor incluido. El reparto definitivo, con peajes y parking, se hace al terminar el viaje.
         </AppText>
       </View>
 
@@ -104,6 +107,8 @@ export default function ViajeScreen() {
     </Screen>
   );
 }
+
+const NO_EXTRAS: readonly ExtraExpense[] = [];
 
 const makeStyles = (c: Palette) =>
   StyleSheet.create({

@@ -1,18 +1,23 @@
+import { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { AppText, Avatar, Glow, IconTile } from '@/components/ui';
 import { useSession } from '@/hooks/useSession';
 import { useTripMetrics } from '@/hooks/useTripMetrics';
+import { useTripShares } from '@/hooks/useTripShares';
 import { formatEuros, formatKm } from '@/lib/format';
-import { fuelCostCents, splitEqually } from '@/lib/split';
+import { fuelCostCents } from '@/lib/split';
 import { fonts, radius, spacing, useStyles, useTheme, type Palette } from '@/theme';
+
+type Extra = { amount_cents: number; created_at: string };
 
 /**
  * Pagos durante el viaje: lo que lleva costando (gasolina hasta ahora más peajes y parking) y lo
- * que te tocaría si terminara ahora, a partes iguales entre todos, conductor incluido. Es una
- * estimación: el reparto de verdad lo hace end_trip al finalizar.
+ * que te tocaría si terminara ahora. La gasolina va por tramos: cada uno paga los km que lleva en
+ * el coche, conductor incluido (quien se sube a mitad paga menos). Es una estimación: el reparto
+ * de verdad lo hace end_trip al finalizar.
  */
-export function TripEstimate({ extrasCents }: { extrasCents: number }) {
+export function TripEstimate({ extras }: { extras: readonly Extra[] }) {
   const { colors } = useTheme();
   const styles = useStyles(makeStyles);
   const { session, members, myId } = useSession();
@@ -21,10 +26,12 @@ export function TripEstimate({ extrasCents }: { extrasCents: number }) {
   const distance = metrics?.distance_m ?? 0;
   const price = session?.fuelPriceEurL ?? null;
   const fuel = started && price && session ? fuelCostCents(distance, session.consumptionL100km, price) : 0;
+  const extrasCents = extras.reduce((sum, extra) => sum + extra.amount_cents, 0);
+  const timed = useMemo(() => extras.map((extra) => ({ amountCents: extra.amount_cents, at: Date.parse(extra.created_at) })), [extras]);
+  const { shares, km } = useTripShares(fuel, timed);
   const total = fuel + extrasCents;
-  const ids = members.map((member) => member.user_id);
-  const shares = ids.length > 0 ? splitEqually(total, ids) : {};
   const mine = myId !== null ? (shares[myId] ?? 0) : 0;
+  const myKm = myId !== null ? (km[myId] ?? 0) : 0;
 
   return (
     <View style={styles.card} accessible accessibilityLabel={`Lleváis ${formatEuros(total)}. Te tocaría ${formatEuros(mine)}.`}>
@@ -74,7 +81,9 @@ export function TripEstimate({ extrasCents }: { extrasCents: number }) {
           ))}
         </View>
         <AppText variant="caption" color={colors.textSecondary} style={styles.flex}>
-          A partes iguales entre {members.length}, conductor incluido. El reparto final se hace al terminar.
+          {started
+            ? `Cada uno paga la gasolina de los km que va en el coche, conductor incluido. Tú llevas ${formatKm(myKm)}. El reparto final se hace al terminar.`
+            : 'Cada uno pagará la gasolina de los km que vaya en el coche, conductor incluido.'}
         </AppText>
       </View>
     </View>
