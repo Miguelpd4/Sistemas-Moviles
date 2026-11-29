@@ -1,7 +1,8 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
-import { AppText, Button, Glow, IconTile, LiveDot, PressableScale } from '@/components/ui';
+import { AppText, Glow, IconTile, LiveDot, PressableScale } from '@/components/ui';
 import type { CurrentTrip } from '@/services/supabase/sessions';
 import { radius, spacing, useStyles, useTheme, type Palette } from '@/theme';
 
@@ -52,8 +53,12 @@ export function CurrentTripCard({ trip }: { trip: CurrentTrip }) {
         {title}
       </AppText>
       <AppText color={colors.textSecondary}>{detail}</AppText>
-      <View style={styles.action} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        <Button label={action} icon="arrow-forward" size="lg" />
+      {/* Parece un botón, pero es parte de la tarjeta (que ya es el botón): un botón dentro de otro no vale en la web. */}
+      <View style={styles.action} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <AppText variant="bodyStrong" color={colors.textOnPrimary} style={styles.actionLabel}>
+          {action}
+        </AppText>
+        <Ionicons name="arrow-forward" size={20} color={colors.textOnPrimary} />
       </View>
     </PressableScale>
   );
@@ -72,5 +77,16 @@ const makeStyles = (c: Palette) =>
     },
     top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
     status: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-    action: { marginTop: spacing.sm },
+    action: {
+      marginTop: spacing.sm,
+      minHeight: 56,
+      borderRadius: radius.pill,
+      backgroundColor: c.primary,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: spacing.sm,
+      paddingHorizontal: spacing.lg,
+    },
+    actionLabel: { fontSize: 17, lineHeight: 22 },
   });
