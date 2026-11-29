@@ -535,6 +535,12 @@ export type Database = {
         };
         Relationships: [];
       };
+      game_round_exits: {
+        Row: { round_id: string; user_id: string; created_at: string };
+        Insert: { round_id: string; user_id: string; created_at?: string };
+        Update: { round_id?: string; user_id?: string; created_at?: string };
+        Relationships: [];
+      };
     };
     Views: { [_ in never]: never };
     Functions: {
@@ -611,6 +617,8 @@ export type Database = {
       skip_dj_turn: { Args: { p_round_id: string }; Returns: undefined };
       start_arrival: { Args: { p_session_id: string; p_eta: string }; Returns: string };
       bet_arrival: { Args: { p_round_id: string; p_at: string }; Returns: undefined };
+      leave_round: { Args: { p_round_id: string }; Returns: undefined };
+      rejoin_round: { Args: { p_round_id: string }; Returns: undefined };
       start_demo_trip: {
         Args: { p_session_id: string; p_fuel_price: number; p_lat: number; p_lon: number };
         Returns: undefined;

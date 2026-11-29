@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { errorMessage } from '@/lib/errors';
 import { challengeKey, readPlateChallenge } from '@/lib/games/matriculas';
-import { getAnswers, getRounds, getSolution, type AnswerRow, type RoundRow } from '@/services/supabase/games';
+import { getAnswers, getRoundExits, getRounds, getSolution, type AnswerRow, type RoundRow } from '@/services/supabase/games';
 import type { Json } from '@/types/database';
 
 import { useSession } from './useSession';
@@ -14,6 +14,14 @@ const SECRET_GAMES = new Set(['trivial', 'adivina_cancion', 'quien_la_puso', 'll
 
 const EMPTY_ANSWERED = { roundId: null, ids: new Set<string>() };
 const EMPTY_ANSWERS = { roundId: null, rows: [] };
+
+/** Quita `userId` del conjunto de `roundId`. */
+function removeFrom(current: { roundId: string | null; ids: ReadonlySet<string> }, roundId: string, userId: string) {
+  if (current.roundId !== roundId || !current.ids.has(userId)) return current;
+  const ids = new Set(current.ids);
+  ids.delete(userId);
+  return { roundId, ids };
+}
 
 /** Añade `userId` a quienes han respondido a `roundId` (si la ronda cambió, empieza de cero). */
 function addAnswered(current: { roundId: string | null; ids: ReadonlySet<string> }, roundId: string, userId: string) {
@@ -33,6 +41,8 @@ export function useActiveRound(kind: 'pantalla' | 'dj' | 'llegada' = 'pantalla')
   // Quién ha respondido y las respuestas van con el id de su ronda: al cambiar de ronda se
   // descartan solas, sin vaciarlas dentro de un efecto.
   const [answered, setAnswered] = useState<{ roundId: string | null; ids: ReadonlySet<string> }>(EMPTY_ANSWERED);
+  // Quién ha salido de la ronda (game_round_exits y el aviso `ronda` con `left`).
+  const [exits, setExits] = useState<{ roundId: string | null; ids: ReadonlySet<string> }>(EMPTY_ANSWERED);
   const [loadedAnswers, setLoadedAnswers] = useState<{ roundId: string | null; rows: AnswerRow[] }>(EMPTY_ANSWERS);
   const [loadedSolution, setLoadedSolution] = useState<{ roundId: string; value: Json | null } | null>(null);
   const [loading, setLoading] = useState(true);
@@ -77,14 +87,30 @@ export function useActiveRound(kind: 'pantalla' | 'dj' | 'llegada' = 'pantalla')
   const roundStatus = round?.status ?? null;
   const roundGame = round?.game ?? null;
 
-  // Quién ha respondido a la ronda activa.
+  // Quién ha respondido a la ronda activa, y quién sale o vuelve.
   useEffect(() => {
     if (roundId === null) return;
     return on('ronda', (event) => {
       if (event.roundId !== roundId) return;
-      setAnswered((current) => addAnswered(current, roundId, event.userId));
+      if (event.left === true) setExits((current) => addAnswered(current, roundId, event.userId));
+      else if (event.left === false) setExits((current) => removeFrom(current, roundId, event.userId));
+      else setAnswered((current) => addAnswered(current, roundId, event.userId));
     });
   }, [on, roundId]);
+
+  // Quién había salido ya al abrir la ronda.
+  useEffect(() => {
+    if (roundId === null || roundStatus !== 'activa') return;
+    let active = true;
+    getRoundExits(roundId)
+      .then((ids) => {
+        if (active) setExits({ roundId, ids: new Set(ids) });
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [roundId, roundStatus]);
 
   // Respuestas: con la ronda activa, solo la mía; revelada, todas.
   useEffect(() => {
@@ -190,6 +216,19 @@ export function useActiveRound(kind: 'pantalla' | 'dj' | 'llegada' = 'pantalla')
     reload,
     markAnswered: (userId: string) => {
       if (roundId !== null) setAnswered((current) => addAnswered(current, roundId, userId));
+    },
+    /** Quien ha salido de la ronda (no se le espera para revelar). */
+    leftBy: exits.roundId === roundId ? exits.ids : EMPTY_ANSWERED.ids,
+    /** Apunta que `userId` sale (true) o vuelve (false). Si sale de un juego de votar, se olvida su respuesta. */
+    markLeft: (userId: string, left: boolean) => {
+      if (roundId === null) return;
+      if (left) {
+        setExits((current) => addAnswered(current, roundId, userId));
+        if (roundGame !== 'bingo' && roundGame !== 'matriculas') {
+          setAnswered((current) => removeFrom(current, roundId, userId));
+          setLoadedAnswers((current) => (current.roundId === roundId ? { roundId, rows: current.rows.filter((row) => row.user_id !== userId) } : current));
+        }
+      } else setExits((current) => removeFrom(current, roundId, userId));
     },
     setMyAnswerLocal: (row: AnswerRow) =>
       setLoadedAnswers((current) => {

@@ -10,7 +10,7 @@ import {
   roundToMinute,
   validBet,
 } from '@/lib/games/llegada';
-import { betArrival, closeRound, revealRound, startArrival } from '@/services/supabase/games';
+import { betArrival, closeRound, leaveRound, rejoinRound, revealRound, startArrival } from '@/services/supabase/games';
 
 import { useActiveRound } from './useActiveRound';
 import { useNow } from './useNow';
@@ -28,7 +28,7 @@ export type ArrivalPhase = 'none' | 'betting' | 'waiting' | 'result';
  */
 export function useArrivalBet() {
   const { sessionId, session, myId, isAdmin, send } = useSession();
-  const { round, answers, myAnswer, answeredBy, solution, markAnswered, setMyAnswerLocal } = useActiveRound('llegada');
+  const { round, answers, myAnswer, answeredBy, solution, markAnswered, setMyAnswerLocal, leftBy, markLeft } = useActiveRound('llegada');
   const metrics = useTripMetrics();
   const now = useNow(1000);
 
@@ -86,6 +86,18 @@ export function useArrivalBet() {
     if (round !== null) await closeRound(round.id);
   }, [round]);
 
+  /** Salir del Kilómetro de oro (se quita tu apuesta) o volver mientras siga. */
+  const setLeft = useCallback(
+    async (left: boolean) => {
+      if (round === null || myId === null) return;
+      if (left) await leaveRound(round.id);
+      else await rejoinRound(round.id);
+      markLeft(myId, left);
+      send('ronda', { roundId: round.id, userId: myId, left });
+    },
+    [round, myId, markLeft, send],
+  );
+
   return {
     round,
     phase,
@@ -94,7 +106,8 @@ export function useArrivalBet() {
     proposedAt: payload.etaAt,
     destinationName: payload.destination ?? destination?.name ?? null,
     myBet,
-    bettors: answeredBy.size,
+    bettors: [...answeredBy].filter((id) => !leftBy.has(id)).length,
+    iLeft: myId !== null && leftBy.has(myId),
     secondsLeft: endsAt !== null ? Math.max(0, Math.ceil((endsAt - now) / 1000)) : 0,
     totalSeconds: ARRIVAL_BET_SECONDS,
     arrivedAt,
@@ -105,6 +118,8 @@ export function useArrivalBet() {
     bet,
     arrive,
     close,
+    leave: () => setLeft(true),
+    rejoin: () => setLeft(false),
   };
 }
 

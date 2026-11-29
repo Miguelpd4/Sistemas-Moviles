@@ -150,3 +150,22 @@ export async function betArrival(roundId: string, at: number): Promise<void> {
   const { error } = await supabase.rpc('bet_arrival', { p_round_id: roundId, p_at: new Date(at).toISOString() });
   if (error) throw toAppError(error, 'No se ha podido guardar tu apuesta.');
 }
+
+/** Salir de una partida en marcha (se puede volver mientras siga). */
+export async function leaveRound(roundId: string): Promise<void> {
+  const { error } = await supabase.rpc('leave_round', { p_round_id: roundId });
+  if (error) throw toAppError(error, 'No se ha podido salir del juego.');
+}
+
+/** Volver a una partida de la que salí. */
+export async function rejoinRound(roundId: string): Promise<void> {
+  const { error } = await supabase.rpc('rejoin_round', { p_round_id: roundId });
+  if (error) throw toAppError(error, 'No se ha podido volver al juego.');
+}
+
+/** Quién ha salido de una ronda. */
+export async function getRoundExits(roundId: string): Promise<string[]> {
+  const { data, error } = await supabase.from('game_round_exits').select('user_id').eq('round_id', roundId);
+  if (error) throw toAppError(error, 'No se ha podido saber quién juega.');
+  return data.map((row) => row.user_id);
+}

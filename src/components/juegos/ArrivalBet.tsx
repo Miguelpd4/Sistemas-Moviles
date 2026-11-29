@@ -3,6 +3,8 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { AppText, Avatar, Badge, Button, IconTile, Notice, PressableScale } from '@/components/ui';
+
+import { GameExitActions } from './GameExit';
 import type { ArrivalBetState } from '@/hooks/useArrivalBet';
 import { errorMessage } from '@/lib/errors';
 import { clockLabel, diffLabel, shiftBet } from '@/lib/games/llegada';
@@ -29,7 +31,9 @@ export function ArrivalBet({ arrival, people, myId }: Props) {
   const [draft, setDraft] = useState<{ roundId: string; at: number } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  if (arrival.round === null || roundId === null) return null;
+  // Un resultado que ya he visto y he cerrado yo (sin cerrarlo para todos).
+  const [hiddenId, setHiddenId] = useState<string | null>(null);
+  if (arrival.round === null || roundId === null || hiddenId === roundId) return null;
 
   const base = arrival.myBet ?? arrival.proposedAt ?? arrival.eta ?? arrival.now;
   const choice = draft !== null && draft.roundId === roundId ? draft.at : base;
@@ -78,7 +82,15 @@ export function ArrivalBet({ arrival, people, myId }: Props) {
       </View>
       {error ? <Notice message={error} /> : null}
 
-      {arrival.phase === 'betting' ? (
+      {arrival.iLeft && arrival.phase !== 'result' ? (
+        <>
+          <AppText color={colors.textSecondary}>Has salido de este juego. Sigue para los demás hasta que lleguéis.</AppText>
+          <Button label="Volver al juego" icon="enter-outline" loading={busy} onPress={() => void run(arrival.rejoin)} />
+          {arrival.canClose ? (
+            <GameExitActions canEnd canLeave={false} busy={busy} onLeave={() => undefined} onEnd={() => void run(arrival.close)} />
+          ) : null}
+        </>
+      ) : arrival.phase === 'betting' ? (
         <>
           {arrival.proposedAt !== null ? (
             <AppText variant="caption" color={colors.textSecondary}>
@@ -106,6 +118,7 @@ export function ArrivalBet({ arrival, people, myId }: Props) {
           <AppText variant="caption" color={colors.textTertiary} style={styles.center}>
             {arrival.bettors === 0 ? 'Nadie ha apostado todavía.' : `${arrival.bettors} ${arrival.bettors === 1 ? 'apuesta' : 'apuestas'} hasta ahora.`}
           </AppText>
+          <GameExitActions canEnd={arrival.canClose} busy={busy} onLeave={() => void run(arrival.leave)} onEnd={() => void run(arrival.close)} />
         </>
       ) : arrival.phase === 'waiting' ? (
         <>
@@ -122,6 +135,7 @@ export function ArrivalBet({ arrival, people, myId }: Props) {
               El conductor o el copiloto lo resolverán al llegar; si no, se resuelve solo al finalizar el viaje.
             </AppText>
           )}
+          <GameExitActions canEnd={arrival.canClose} busy={busy} onLeave={() => void run(arrival.leave)} onEnd={() => void run(arrival.close)} />
         </>
       ) : (
         <>
@@ -158,7 +172,11 @@ export function ArrivalBet({ arrival, people, myId }: Props) {
               })}
             </View>
           )}
-          {arrival.canClose ? <Button label="Cerrar" variant="secondary" loading={busy} onPress={() => void run(arrival.close)} /> : null}
+          {arrival.canClose ? (
+            <Button label="Terminar juego" variant="secondary" icon="stop-circle-outline" loading={busy} onPress={() => void run(arrival.close)} />
+          ) : (
+            <Button label="Salir del juego" variant="secondary" icon="exit-outline" onPress={() => setHiddenId(roundId)} />
+          )}
         </>
       )}
     </View>
