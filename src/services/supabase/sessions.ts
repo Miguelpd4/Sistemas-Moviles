@@ -113,6 +113,8 @@ export type SessionWithCar = {
   car: CarLook;
   /** #29 · Adónde va el viaje (lo pone el conductor o el copiloto). */
   destination: Destination | null;
+  /** #77 · Viaje de demostración: el coche avanza solo por la ruta. */
+  isDemo: boolean;
 };
 
 export type Destination = { name: string; lat: number; lon: number };
@@ -128,7 +130,7 @@ export async function getSessionWithCar(sessionId: string): Promise<SessionWithC
   const { data, error } = await supabase
     .from('sessions')
     .select(
-      'id, status, join_mode, host_id, started_at, ended_at, fuel_price_eur_l, consumption_l_100km, destination_name, destination_lat, destination_lon, cars ( name, nfc_code, seats, fuel_type, make, model, version, color, photo_path, model_image_url )',
+      'id, status, join_mode, host_id, started_at, ended_at, fuel_price_eur_l, consumption_l_100km, destination_name, destination_lat, destination_lon, is_demo, cars ( name, nfc_code, seats, fuel_type, make, model, version, color, photo_path, model_image_url )',
     )
     .eq('id', sessionId)
     .single();
@@ -158,6 +160,7 @@ export async function getSessionWithCar(sessionId: string): Promise<SessionWithC
       imageUrl: car.model_image_url,
     },
     destination: readDestination(data.destination_name, data.destination_lat, data.destination_lon),
+    isDemo: data.is_demo === true,
   };
 }
 
@@ -210,6 +213,7 @@ export function applySessionRow(session: SessionWithCar, row: Record<string, unk
     fuelPriceEurL: row.fuel_price_eur_l != null ? Number(row.fuel_price_eur_l) : session.fuelPriceEurL,
     destination:
       'destination_lat' in row ? readDestination(row.destination_name, row.destination_lat, row.destination_lon) : session.destination,
+    isDemo: typeof row.is_demo === 'boolean' ? row.is_demo : session.isDemo,
   };
 }
 

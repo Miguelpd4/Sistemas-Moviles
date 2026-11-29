@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { AppText, Notice } from '@/components/ui';
-import { useMyLocation } from '@/hooks/useMyLocation';
+import { useRouteOrigin } from '@/hooks/useRouteOrigin';
 import { useTripRoute } from '@/hooks/useTripRoute';
 import { formatDuration, formatKm } from '@/lib/format';
 import type { LatLon } from '@/lib/route';
@@ -30,11 +30,7 @@ type Props = {
 export function TripMapCard({ sessionId, destination, car, canEdit }: Props) {
   const { colors } = useTheme();
   const styles = useStyles(makeStyles);
-  const me = useMyLocation();
-  const here = useMemo(
-    () => (me.position ? { lat: me.position.lat, lon: me.position.lon } : car),
-    [me.position, car],
-  );
+  const { here, fromMe, demo, error: locationError } = useRouteOrigin(car);
   const { remainingM, remainingS, arrival, path, error } = useTripRoute(here, destination);
 
   const state = useMemo<MapState>(
@@ -79,13 +75,15 @@ export function TripMapCard({ sessionId, destination, car, canEdit }: Props) {
         </AppText>
       ) : null}
       {error ? <Notice message={error} /> : null}
-      {me.error && here === null ? <Notice message={me.error} /> : null}
+      {locationError && here === null ? <Notice message={locationError} /> : null}
 
       {destination || here ? <LiveMap state={state} /> : null}
       <AppText variant="caption" color={colors.textTertiary}>
-        {me.position
-          ? 'Sales desde tu ubicación en directo. Si os salís de la ruta, se calcula otra.'
-          : 'Sin tu ubicación: se usa la última posición del coche (cada 15 s).'}{' '}
+        {demo
+          ? 'Viaje de demostración: el coche avanza solo por la ruta.'
+          : fromMe
+            ? 'Sales desde tu ubicación en directo. Si os salís de la ruta, se calcula otra.'
+            : 'Sin tu ubicación: se usa la última posición del coche (cada 15 s).'}{' '}
         Mapa © OpenStreetMap · rutas de OSRM.
       </AppText>
     </View>

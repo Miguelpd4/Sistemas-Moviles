@@ -6,7 +6,7 @@ import { supabase } from './client';
 
 /** Motor de juegos (S2-09): crear rondas, responder, revelar y cerrar. */
 
-export type GameId = 'probable' | 'trivial' | 'bingo' | 'adivina_cancion' | 'quien_la_puso' | 'dj' | 'matriculas';
+export type GameId = 'probable' | 'trivial' | 'bingo' | 'adivina_cancion' | 'quien_la_puso' | 'dj' | 'matriculas' | 'llegada';
 export type RoundRow = GameRoundRow;
 export type AnswerRow = GameAnswerRow;
 
@@ -136,4 +136,17 @@ export async function getTripRanking(sessionId: string): Promise<RankingRow[]> {
     points: row.points,
     roundsWon: row.rounds_won,
   }));
+}
+
+/** «Kilómetro de oro» (#76): empieza la apuesta con la hora de llegada que propone el mapa. */
+export async function startArrival(sessionId: string, eta: number): Promise<string> {
+  const { data, error } = await supabase.rpc('start_arrival', { p_session_id: sessionId, p_eta: new Date(eta).toISOString() });
+  if (error) throw toAppError(error, 'No se ha podido empezar el Kilómetro de oro.');
+  return data;
+}
+
+/** Apuesta (o cambia la apuesta) mientras siguen abiertas. */
+export async function betArrival(roundId: string, at: number): Promise<void> {
+  const { error } = await supabase.rpc('bet_arrival', { p_round_id: roundId, p_at: new Date(at).toISOString() });
+  if (error) throw toAppError(error, 'No se ha podido guardar tu apuesta.');
 }

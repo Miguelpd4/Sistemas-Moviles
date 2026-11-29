@@ -7,10 +7,10 @@ import type { Json } from '@/types/database';
 
 import { useSession } from './useSession';
 
-/** Juegos musicales: van por su cuenta y no ocupan la pantalla de Juegos. */
-const MUSIC_GAMES = new Set(['dj']);
+/** Juegos que van por su cuenta y no ocupan la pantalla de Juegos: los turnos de DJ y el Kilómetro de oro. */
+const SIDE_GAMES = new Set(['dj', 'llegada']);
 /** Juegos con solución secreta: al revelarse se carga para mostrarla. */
-const SECRET_GAMES = new Set(['trivial', 'adivina_cancion', 'quien_la_puso']);
+const SECRET_GAMES = new Set(['trivial', 'adivina_cancion', 'quien_la_puso', 'llegada']);
 
 const EMPTY_ANSWERED = { roundId: null, ids: new Set<string>() };
 const EMPTY_ANSWERS = { roundId: null, rows: [] };
@@ -22,11 +22,12 @@ function addAnswered(current: { roundId: string | null; ids: ReadonlySet<string>
 }
 
 /**
- * La ronda de juego en pantalla (S2-09), o la de DJ con `kind = 'dj'` (#20): la activa o revelada
+ * La ronda de juego en pantalla (S2-09), la de DJ con `kind = 'dj'` (#20) o la del Kilómetro de oro
+ * con `kind = 'llegada'` (#76): la activa o revelada
  * más reciente, quién ha respondido
  * (por Broadcast) y, una vez revelada, todas las respuestas y la solución si la hay.
  */
-export function useActiveRound(kind: 'pantalla' | 'dj' = 'pantalla') {
+export function useActiveRound(kind: 'pantalla' | 'dj' | 'llegada' = 'pantalla') {
   const { sessionId, on, myId } = useSession();
   const [rounds, setRounds] = useState<RoundRow[]>([]);
   // Quién ha respondido y las respuestas van con el id de su ronda: al cambiar de ronda se
@@ -68,7 +69,7 @@ export function useActiveRound(kind: 'pantalla' | 'dj' = 'pantalla') {
   const round = useMemo(
     () =>
       rounds.find(
-        (item) => (kind === 'dj' ? item.game === 'dj' : !MUSIC_GAMES.has(item.game)) && (item.status === 'activa' || item.status === 'revelada'),
+        (item) => (kind === 'pantalla' ? !SIDE_GAMES.has(item.game) : item.game === kind) && (item.status === 'activa' || item.status === 'revelada'),
       ) ?? null,
     [rounds, kind],
   );

@@ -2,6 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
+import { ArrivalBet } from '@/components/juegos/ArrivalBet';
 import { BingoCard, BingoRanking, type BingoRow } from '@/components/juegos/BingoCard';
 import { Countdown } from '@/components/juegos/Countdown';
 import { GameLobby } from '@/components/juegos/GameLobby';
@@ -13,6 +14,7 @@ import { TripRanking } from '@/components/juegos/TripRanking';
 import { AppText, Avatar, Badge, Button, Glow, Notice, Screen, ScreenHeader } from '@/components/ui';
 import { gameInfo } from '@/games/registry';
 import { useActiveRound } from '@/hooks/useActiveRound';
+import { useArrivalBet } from '@/hooks/useArrivalBet';
 import { useBroadcast } from '@/hooks/useBroadcast';
 import { useNow } from '@/hooks/useNow';
 import { useQueue } from '@/hooks/useQueue';
@@ -95,6 +97,8 @@ export default function JuegosScreen() {
     setMyAnswerLocal,
   } = useActiveRound();
   const metrics = useTripMetrics();
+  // Kilómetro de oro (#76): va por su cuenta, encima de lo demás, porque dura todo el viaje.
+  const arrival = useArrivalBet();
   // Ranking general (#33): se recalcula cada vez que se revela una ronda (con sus puntos ya puestos).
   const [rankingKey, setRankingKey] = useState(0);
   useBroadcast('round', (change) => {
@@ -226,6 +230,7 @@ export default function JuegosScreen() {
     else if (game === 'bingo') await startBingo();
     else if (game === 'quien_la_puso') await startGuess();
     else if (game === 'adivina_cancion') await startSongQuiz(sessionId, SONG_QUIZ_SECONDS);
+    else if (game === 'llegada') await arrival.start();
   };
 
   const start = async (game: GameId) => {
@@ -429,12 +434,18 @@ export default function JuegosScreen() {
       <ScreenHeader eyebrow="Para todo el coche" title="Juegos" />
       {error ? <Notice message={error} /> : null}
       {actionError ? <Notice message={actionError} /> : null}
+      <ArrivalBet arrival={arrival} people={members} myId={myId} />
 
       {loading && round === null ? (
         <ActivityIndicator color={colors.primary} />
       ) : round === null ? (
         <>
-          <GameLobby players={members.length} starting={starting} onStart={(game) => void start(game.id)} />
+          <GameLobby
+            players={members.length}
+            starting={starting}
+            onStart={(game) => void start(game.id)}
+            hidden={arrival.round !== null ? ['llegada'] : []}
+          />
           <TripRanking standings={ranking.standings} error={ranking.error} />
         </>
       ) : active ? (

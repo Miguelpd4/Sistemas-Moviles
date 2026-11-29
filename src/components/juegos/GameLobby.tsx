@@ -9,18 +9,20 @@ type Props = {
   players: number;
   starting: string | null;
   onStart: (game: GameInfo) => void;
+  /** Juegos que no se enseñan (el Kilómetro de oro mientras ya hay uno en marcha). */
+  hidden?: readonly string[];
 };
 
 /**
  * Catálogo de juegos: cada uno con su color de identidad, qué es, cuánto dura y cuántos hacen
  * falta. Si no hay gente suficiente, la tarjeta lo dice y no se puede empezar.
  */
-export function GameLobby({ players, starting, onStart }: Props) {
+export function GameLobby({ players, starting, onStart, hidden = [] }: Props) {
   const { colors } = useTheme();
   const styles = useStyles(makeStyles);
   return (
     <View style={styles.list}>
-      {GAMES.map((game) => {
+      {GAMES.filter((game) => !hidden.includes(game.id)).map((game) => {
         const enough = players >= game.minPlayers;
         const enabled = game.available && enough && starting === null;
         const accent = colors.accents[game.tint];

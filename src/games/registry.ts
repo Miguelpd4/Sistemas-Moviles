@@ -4,7 +4,7 @@ import type { ComponentProps } from 'react';
 import type { GameId } from '@/services/supabase/games';
 import type { AccentName } from '@/theme';
 
-/** Juegos de la sala (S2-09): «probable», «Adivina la canción» (#21), «¿Quién la ha puesto?» (#22), «Bingo de carretera», «Trivial del camino» y «Cazamatrículas» (#48). */
+/** Juegos de la sala (S2-09): «probable», «Adivina la canción» (#21), «¿Quién la ha puesto?» (#22), «Bingo de carretera», «Trivial del camino» y «Cazamatrículas» (#48) y «Kilómetro de oro» (#76). */
 export type GameInfo = {
   id: GameId;
   name: string;
@@ -78,6 +78,16 @@ export const GAMES: readonly GameInfo[] = [
     available: true,
     tint: 'green',
     tag: '3 min',
+  },
+  {
+    id: 'llegada',
+    name: 'Kilómetro de oro',
+    description: '¿A qué hora llegáis? Cada uno apuesta al salir y gana quien más se acerque. Se puede jugar a lo demás mientras tanto.',
+    icon: 'flag-checkered',
+    minPlayers: 2,
+    available: true,
+    tint: 'amber',
+    tag: 'Todo el viaje',
   },
 ];
 

@@ -114,6 +114,7 @@ export type Database = {
           destination_name: string | null;
           destination_lat: number | null;
           destination_lon: number | null;
+          is_demo: boolean;
           started_at: string | null;
           ended_at: string | null;
           created_at: string;
@@ -129,6 +130,7 @@ export type Database = {
           destination_name?: string | null;
           destination_lat?: number | null;
           destination_lon?: number | null;
+          is_demo?: boolean;
           started_at?: string | null;
           ended_at?: string | null;
           created_at?: string;
@@ -144,6 +146,7 @@ export type Database = {
           destination_name?: string | null;
           destination_lat?: number | null;
           destination_lon?: number | null;
+          is_demo?: boolean;
           started_at?: string | null;
           ended_at?: string | null;
           created_at?: string;
@@ -606,6 +609,12 @@ export type Database = {
         Returns: string;
       };
       skip_dj_turn: { Args: { p_round_id: string }; Returns: undefined };
+      start_arrival: { Args: { p_session_id: string; p_eta: string }; Returns: string };
+      bet_arrival: { Args: { p_round_id: string; p_at: string }; Returns: undefined };
+      start_demo_trip: {
+        Args: { p_session_id: string; p_fuel_price: number; p_lat: number; p_lon: number };
+        Returns: undefined;
+      };
     };
     Enums: { [_ in never]: never };
     CompositeTypes: { [_ in never]: never };
