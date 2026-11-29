@@ -8,6 +8,7 @@ const trip = (id: string, myRole: string, car: string, distanceM: number, destin
   driverName: 'Ana',
   iDrove: myRole === 'conductor',
   myRole,
+  isDemo: false,
   destinationName,
   distanceM,
   durationS: 600,

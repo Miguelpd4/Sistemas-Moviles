@@ -2,20 +2,26 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
+import { ArrivalBet } from '@/components/juegos/ArrivalBet';
 import { BingoCard, BingoRanking, type BingoRow } from '@/components/juegos/BingoCard';
 import { Countdown } from '@/components/juegos/Countdown';
+import { GameExitActions, LeftGameCard } from '@/components/juegos/GameExit';
 import { GameLobby } from '@/components/juegos/GameLobby';
 import { GuessWhoSong } from '@/components/juegos/GuessWhoSong';
 import { PlateEntry, PlateFinders, PlateRanking, type PlateRow } from '@/components/juegos/PlateHunt';
 import { OptionList, type GameOption } from '@/components/juegos/OptionList';
 import { ResultsBars } from '@/components/juegos/ResultsBars';
+import { TripRanking } from '@/components/juegos/TripRanking';
 import { AppText, Avatar, Badge, Button, Glow, Notice, Screen, ScreenHeader } from '@/components/ui';
 import { gameInfo } from '@/games/registry';
 import { useActiveRound } from '@/hooks/useActiveRound';
+import { useArrivalBet } from '@/hooks/useArrivalBet';
+import { useBroadcast } from '@/hooks/useBroadcast';
 import { useNow } from '@/hooks/useNow';
 import { useQueue } from '@/hooks/useQueue';
 import { useSession } from '@/hooks/useSession';
 import { useTripMetrics } from '@/hooks/useTripMetrics';
+import { useTripRanking } from '@/hooks/useTripRanking';
 import { AppError, errorMessage } from '@/lib/errors';
 import { SONG_QUIZ_SECONDS, readSongQuizPayload } from '@/lib/games/adivinaCancion';
 import { BINGO_SECONDS, makeCards, readBingoAnswer, readBingoCards, readBingoResult } from '@/lib/games/bingo';
@@ -49,6 +55,8 @@ import {
   bingoMark,
   closeRound,
   createRound,
+  leaveRound,
+  rejoinRound,
   revealRound,
   startGuessWho,
   startSongQuiz,
@@ -68,7 +76,7 @@ function readPayload(payload: Json | undefined): ProbablePayload {
 /**
  * Pestaña Juegos: el motor de rondas con «¿Quién es más probable que…?» (S2-09), «Adivina la
  * canción» (#21), «¿Quién la ha puesto?» (#22), «Bingo de carretera», «Trivial del camino» y
- * «Cazamatrículas» (#48).
+ * «Cazamatrículas» (#48), con la clasificación general del viaje debajo (#33).
  * Todos responden a la vez, nadie ve las respuestas hasta el final y el resultado aparece en todas
  * las pantallas. El conductor no juega.
  */
@@ -77,7 +85,7 @@ export default function JuegosScreen() {
   const styles = useStyles(makeStyles);
   const { sessionId, members, myId, isAdmin, isHost, send } = useSession();
   const {
-    round,
+    round: currentRound,
     answers,
     myAnswer,
     answeredBy,
@@ -90,8 +98,31 @@ export default function JuegosScreen() {
     error,
     markAnswered,
     setMyAnswerLocal,
+    leftBy,
+    markLeft,
   } = useActiveRound();
+  // Un resultado que ya he visto y he cerrado («Salir»): vuelvo al catálogo aunque quien lo empezó no lo haya cerrado.
+  const [dismissedId, setDismissedId] = useState<string | null>(null);
+  const round = currentRound !== null && currentRound.status !== 'activa' && currentRound.id === dismissedId ? null : currentRound;
+  const [exitBusy, setExitBusy] = useState(false);
+  // Aviso cuando quien empezó el juego lo termina a medias.
+  const [endedNotice, setEndedNotice] = useState<string | null>(null);
+  const closingRef = useRef<string | null>(null);
+  const activeRoundRef = useRef<string | null>(null);
   const metrics = useTripMetrics();
+  // Kilómetro de oro (#76): va por su cuenta, encima de lo demás, porque dura todo el viaje.
+  const arrival = useArrivalBet();
+  // Ranking general (#33): se recalcula cada vez que se revela una ronda (con sus puntos ya puestos).
+  const [rankingKey, setRankingKey] = useState(0);
+  useBroadcast('round', (change) => {
+    if (change.new.status === 'revelada') setRankingKey((key) => key + 1);
+    if (change.eventType === 'INSERT') setEndedNotice(null);
+    // Mi partida se ha cerrado a medias y no he sido yo: lo ha terminado quien la empezó.
+    if (change.new.status === 'cerrada' && change.new.id === activeRoundRef.current && closingRef.current !== change.new.id) {
+      setEndedNotice('Quien empezó el juego lo ha terminado. Podéis empezar otro cuando queráis.');
+    }
+  });
+  const ranking = useTripRanking(sessionId, rankingKey);
   const queue = useQueue();
   const [starting, setStarting] = useState<string | null>(null);
   // Lo que he elegido va con su ronda: en una ronda nueva se olvida solo.
@@ -150,10 +181,16 @@ export default function JuegosScreen() {
 
   // Revelar cuando se acaba el tiempo o han respondido todos. Varios móviles pueden pedirlo: no pasa nada.
   // El conductor conduce: no se espera su respuesta.
-  const playerIds = members.filter((member) => member.role !== 'conductor').map((member) => member.user_id);
+  // Quien ha salido del juego tampoco cuenta.
+  const playerIds = members.filter((member) => member.role !== 'conductor' && !leftBy.has(member.user_id)).map((member) => member.user_id);
   const needed = isGuessWho ? expectedAnswers(playerIds, adderId) : playerIds.length;
+  const answeredCount = [...answeredBy].filter((id) => !leftBy.has(id)).length;
   // En el bingo, answeredBy son quienes han cantado línea: la ronda sigue hasta el bingo o el tiempo.
-  const everyone = !isBingo && needed > 0 && answeredBy.size >= needed;
+  const everyone = !isBingo && needed > 0 && answeredCount >= needed;
+  const iLeft = myId !== null && leftBy.has(myId);
+  useEffect(() => {
+    activeRoundRef.current = round !== null && round.status === 'activa' ? round.id : null;
+  }, [round]);
   useEffect(() => {
     if (!active || roundId === null || revealedRef.current === roundId) return;
     if ((endsAt !== null && now >= endsAt) || everyone) {
@@ -217,6 +254,7 @@ export default function JuegosScreen() {
     else if (game === 'bingo') await startBingo();
     else if (game === 'quien_la_puso') await startGuess();
     else if (game === 'adivina_cancion') await startSongQuiz(sessionId, SONG_QUIZ_SECONDS);
+    else if (game === 'llegada') await arrival.start();
   };
 
   const start = async (game: GameId) => {
@@ -322,10 +360,33 @@ export default function JuegosScreen() {
 
   const finish = async () => {
     if (round === null) return;
+    closingRef.current = round.id;
+    setExitBusy(true);
     try {
       await closeRound(round.id);
     } catch (err) {
+      closingRef.current = null;
       setActionError(errorMessage(err));
+    } finally {
+      setExitBusy(false);
+    }
+  };
+
+  /** Salir del juego en marcha (o volver). Los demás lo saben por el aviso `ronda`. */
+  const setLeft = async (left: boolean) => {
+    if (round === null || myId === null) return;
+    setExitBusy(true);
+    setActionError(null);
+    try {
+      if (left) await leaveRound(round.id);
+      else await rejoinRound(round.id);
+      markLeft(myId, left);
+      if (left) setPicked(null);
+      send('ronda', { roundId: round.id, userId: myId, left });
+    } catch (err) {
+      setActionError(errorMessage(err));
+    } finally {
+      setExitBusy(false);
     }
   };
 
@@ -420,11 +481,32 @@ export default function JuegosScreen() {
       <ScreenHeader eyebrow="Para todo el coche" title="Juegos" />
       {error ? <Notice message={error} /> : null}
       {actionError ? <Notice message={actionError} /> : null}
+      {endedNotice && round === null ? <Notice tone="info" message={endedNotice} /> : null}
+      <ArrivalBet arrival={arrival} people={members} myId={myId} />
 
       {loading && round === null ? (
         <ActivityIndicator color={colors.primary} />
       ) : round === null ? (
-        <GameLobby players={members.length} starting={starting} onStart={(game) => void start(game.id)} />
+        <>
+          <GameLobby
+            players={members.length}
+            starting={starting}
+            onStart={(game) => void start(game.id)}
+            hidden={arrival.round !== null ? ['llegada'] : []}
+          />
+          <TripRanking standings={ranking.standings} error={ranking.error} />
+        </>
+      ) : active && iLeft ? (
+        <View style={styles.block}>
+          <LeftGameCard
+            gameName={info?.name ?? 'el juego'}
+            canEnd={canManage}
+            busy={exitBusy}
+            onRejoin={() => void setLeft(false)}
+            onEnd={() => void finish()}
+          />
+          <TripRanking standings={ranking.standings} error={ranking.error} />
+        </View>
       ) : active ? (
         <View style={styles.block}>
           <View style={styles.question}>
@@ -479,7 +561,8 @@ export default function JuegosScreen() {
               <AppText variant="label" color={colors.textSecondary}>
                 {isBingo
                   ? `${answeredBy.size} ${answeredBy.size === 1 ? 'ha cantado' : 'han cantado'} línea`
-                  : `${answeredBy.size} de ${needed} ${isPlates ? 'la han encontrado' : 'han votado'}`}
+                  : `${answeredCount} de ${needed} ${isPlates ? 'la han encontrado' : 'han votado'}`}
+                {leftBy.size > 0 ? ` · ${leftBy.size} ${leftBy.size === 1 ? 'ha salido' : 'han salido'}` : ''}
               </AppText>
             </View>
           </View>
@@ -530,6 +613,12 @@ export default function JuegosScreen() {
               </AppText>
             </>
           )}
+          <GameExitActions
+            canEnd={canManage}
+            busy={exitBusy}
+            onLeave={() => void setLeft(true)}
+            onEnd={() => void finish()}
+          />
         </View>
       ) : (
         <View style={styles.block}>
@@ -626,13 +715,17 @@ export default function JuegosScreen() {
                 loading={starting !== null}
                 onPress={() => void next()}
               />
-              <Button label="Terminar" variant="secondary" onPress={() => void finish()} />
+              <Button label="Terminar juego" variant="secondary" icon="stop-circle-outline" loading={exitBusy} onPress={() => void finish()} />
             </View>
           ) : (
-            <AppText color={colors.textSecondary} style={styles.center}>
-              Quien lanzó el juego decide si seguís.
-            </AppText>
+            <View style={styles.actions}>
+              <AppText color={colors.textSecondary} style={styles.center}>
+                Quien lanzó el juego decide si seguís.
+              </AppText>
+              <Button label="Salir del juego" variant="secondary" icon="exit-outline" onPress={() => round !== null && setDismissedId(round.id)} />
+            </View>
           )}
+          <TripRanking standings={ranking.standings} error={ranking.error} />
         </View>
       )}
       <View style={styles.bottomSpace} />

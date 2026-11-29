@@ -42,6 +42,9 @@ export const RPC_MESSAGES = {
   ALREADY_FOUND: 'Ya has encontrado tu matrícula en esta ronda.',
   NO_CARD: 'No tienes cartón en esta ronda: entraste después de repartirlos. Espera a la siguiente.',
   INVALID_DESTINATION: 'Ese destino no es válido. Búscalo otra vez.',
+  NO_DESTINATION: 'Poned antes el destino en la pestaña Viaje.',
+  INVALID_ETA: 'No se ha podido calcular la hora de llegada. Espera a que salga la ruta en el mapa.',
+  INVALID_BET: 'Elige una hora de llegada de aquí a 24 horas.',
   NOT_ENOUGH_SONGS: 'Hacen falta al menos 3 canciones distintas en el viaje (y alguna que no haya salido ya). Añadid más en Música.',
 } as const;
 

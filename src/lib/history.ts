@@ -25,6 +25,8 @@ export type HistorySession = {
   endedAt: string | null;
   createdAt: string;
   destinationName: string | null;
+  /** #77 · Viaje de demostración (el coche avanzó solo). */
+  isDemo?: boolean;
   car: HistoryCar;
 };
 
@@ -49,6 +51,7 @@ export type HistoryTrip = {
   /** Mi papel en el viaje: conductor, copiloto o pasajero. */
   myRole: string;
   destinationName: string | null;
+  isDemo: boolean;
   distanceM: number;
   durationS: number;
   /** Los demás que iban (sin mí). */
@@ -107,6 +110,7 @@ export function buildHistory({ myId, sessions, members, metrics, expenses, payme
         iDrove: driver?.userId === myId,
         myRole: people.find((member) => member.userId === myId)?.role ?? 'pasajero',
         destinationName: session.destinationName,
+        isDemo: session.isDemo === true,
         distanceM,
         durationS: metric?.duration_s ?? 0,
         companions: people

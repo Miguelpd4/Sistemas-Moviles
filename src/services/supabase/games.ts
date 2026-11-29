@@ -1,11 +1,12 @@
 import { AppError, toAppError } from '@/lib/errors';
+import type { RankingRow } from '@/lib/ranking';
 import type { GameAnswerRow, GameRoundRow, Json } from '@/types/database';
 
 import { supabase } from './client';
 
 /** Motor de juegos (S2-09): crear rondas, responder, revelar y cerrar. */
 
-export type GameId = 'probable' | 'trivial' | 'bingo' | 'adivina_cancion' | 'quien_la_puso' | 'dj' | 'matriculas';
+export type GameId = 'probable' | 'trivial' | 'bingo' | 'adivina_cancion' | 'quien_la_puso' | 'dj' | 'matriculas' | 'llegada';
 export type RoundRow = GameRoundRow;
 export type AnswerRow = GameAnswerRow;
 
@@ -118,4 +119,53 @@ export async function getSolution(roundId: string): Promise<Json | null> {
   const { data, error } = await supabase.from('game_round_secrets').select('solution').eq('round_id', roundId).maybeSingle();
   if (error) throw new AppError('No se ha podido cargar la solución.', { details: error });
   return data?.solution ?? null;
+}
+
+/**
+ * #33 · Clasificación del viaje: puntos de todas las rondas puntuadas (reveladas) por persona,
+ * también quien lleva 0. La suma la hace la RPC trip_ranking (solo para los del viaje).
+ */
+export async function getTripRanking(sessionId: string): Promise<RankingRow[]> {
+  const { data, error } = await supabase.rpc('trip_ranking', { p_session_id: sessionId });
+  if (error) throw toAppError(error, 'No se ha podido cargar la clasificación.');
+  return data.map((row) => ({
+    userId: row.user_id,
+    name: row.display_name,
+    avatarKind: row.avatar_kind,
+    avatarValue: row.avatar_value,
+    points: row.points,
+    roundsWon: row.rounds_won,
+  }));
+}
+
+/** «Kilómetro de oro» (#76): empieza la apuesta con la hora de llegada que propone el mapa. */
+export async function startArrival(sessionId: string, eta: number): Promise<string> {
+  const { data, error } = await supabase.rpc('start_arrival', { p_session_id: sessionId, p_eta: new Date(eta).toISOString() });
+  if (error) throw toAppError(error, 'No se ha podido empezar el Kilómetro de oro.');
+  return data;
+}
+
+/** Apuesta (o cambia la apuesta) mientras siguen abiertas. */
+export async function betArrival(roundId: string, at: number): Promise<void> {
+  const { error } = await supabase.rpc('bet_arrival', { p_round_id: roundId, p_at: new Date(at).toISOString() });
+  if (error) throw toAppError(error, 'No se ha podido guardar tu apuesta.');
+}
+
+/** Salir de una partida en marcha (se puede volver mientras siga). */
+export async function leaveRound(roundId: string): Promise<void> {
+  const { error } = await supabase.rpc('leave_round', { p_round_id: roundId });
+  if (error) throw toAppError(error, 'No se ha podido salir del juego.');
+}
+
+/** Volver a una partida de la que salí. */
+export async function rejoinRound(roundId: string): Promise<void> {
+  const { error } = await supabase.rpc('rejoin_round', { p_round_id: roundId });
+  if (error) throw toAppError(error, 'No se ha podido volver al juego.');
+}
+
+/** Quién ha salido de una ronda. */
+export async function getRoundExits(roundId: string): Promise<string[]> {
+  const { data, error } = await supabase.from('game_round_exits').select('user_id').eq('round_id', roundId);
+  if (error) throw toAppError(error, 'No se ha podido saber quién juega.');
+  return data.map((row) => row.user_id);
 }

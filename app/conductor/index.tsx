@@ -86,6 +86,7 @@ function DriverMode() {
   const youtube = useYouTubeController();
   const [showQr, setShowQr] = useState(false);
   const [price, setPrice] = useState('');
+  const [demo, setDemo] = useState(false);
   const [modeError, setModeError] = useState<string | null>(null);
 
   const tripStatus = session?.status ?? 'abierta';
@@ -140,7 +141,7 @@ function DriverMode() {
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.top}>
           <AppText variant="bodyStrong" color={driverColors.accent}>
-            {running ? 'Hora actual' : 'Modo conductor'}
+            {session.isDemo ? 'Viaje de demostración' : running ? 'Hora actual' : 'Modo conductor'}
           </AppText>
           <AppText style={styles.clock} color={driverColors.text} accessibilityLabel={`Son las ${clock}`}>
             {clock}
@@ -163,7 +164,10 @@ function DriverMode() {
 
         <DriverStats distanceM={metrics?.distance_m ?? 0} startedAt={session.startedAt} passengers={passengers.length} connected={connected} />
 
-        {running && isHost && Platform.OS === 'web' ? (
+        {running && session.isDemo ? (
+          <Notice tone="info" message="Demostración: el coche avanza solo por la ruta hasta el destino. Deja esta pantalla abierta; puedes finalizar cuando quieras." />
+        ) : null}
+        {running && isHost && Platform.OS === 'web' && !session.isDemo ? (
           <Notice tone="info" message="En la web el viaje se mide mientras esta página esté abierta. No cambies de app ni bloquees el móvil." />
         ) : null}
 
@@ -252,8 +256,19 @@ function DriverMode() {
           placeholder="1,559"
           autoFocus={!trip.suggestedPrice}
         />
+        <Switch
+          label="Viaje de demostración"
+          description={
+            trip.canDemo
+              ? 'Para enseñar COPI sin coche: el coche avanza solo por la ruta hasta el destino y todo funciona como en un viaje real.'
+              : 'Pon antes el destino (o que lo ponga el copiloto) para poder hacer una demostración.'
+          }
+          value={demo && trip.canDemo}
+          onChange={setDemo}
+          disabled={!trip.canDemo}
+        />
         {trip.error ? <Notice message={trip.error} /> : null}
-        <TripButton mode="start" busy={trip.phase === 'starting'} onPress={() => void trip.confirmStart(price)} />
+        <TripButton mode="start" busy={trip.phase === 'starting'} onPress={() => void trip.confirmStart(price, demo && trip.canDemo)} />
         <Button label="Cancelar" variant="ghost" onPress={trip.cancel} />
       </Sheet>
 

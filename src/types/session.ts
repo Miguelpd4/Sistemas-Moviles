@@ -64,8 +64,11 @@ export type BroadcastEvents = {
   pedir_parada: { userId: string; name: string };
   /** El móvil del conductor, cada 5 s: lo que suena y por dónde va. */
   ahora_suena: { queueId: string | null; progressMs: number; durationMs: number; isPlaying: boolean };
-  /** Alguien ha respondido a una ronda (para mostrar «3 de 4 han respondido»). */
-  ronda: { roundId: string; userId: string };
+  /**
+   * Alguien ha respondido a una ronda (para mostrar «3 de 4 han respondido»). Con `left`, ha salido
+   * del juego (true) o ha vuelto (false).
+   */
+  ronda: { roundId: string; userId: string; left?: boolean };
   /** El conductor o el copiloto controlan la música desde Música (#60). */
   control_musica: { action: MusicControl; userId: string };
 };

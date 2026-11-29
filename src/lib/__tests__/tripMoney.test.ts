@@ -35,6 +35,20 @@ describe('tripMoney', () => {
     expect(Object.values(money.shares).reduce((a, b) => a + b, 0)).toBe(1300);
   });
 
+  it('con el reparto hecho, lo que toca sale de los pagos (también por tramos)', () => {
+    // Bea se subió a mitad: paga 1,00 € y Carlos 2,50 € de 6 € de gasolina.
+    const money = tripMoney(
+      [{ kind: 'combustible', amount_cents: 600, paid_by: ANA }],
+      [
+        { from_user: CARLOS, to_user: ANA, amount_cents: 250, status: 'pendiente' },
+        { from_user: BEA, to_user: ANA, amount_cents: 100, status: 'pendiente' },
+      ],
+      [ANA, BEA, CARLOS],
+      BEA,
+    );
+    expect(money.shares).toEqual({ [ANA]: 250, [BEA]: 100, [CARLOS]: 250 });
+  });
+
   it('sin gastos, nada que repartir', () => {
     expect(tripMoney([], [], [ANA, BEA], ANA)).toMatchObject({ totalCents: 0, iPay: [], iReceive: [] });
   });

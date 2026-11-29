@@ -1,19 +1,19 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { useMemo, type ComponentProps } from 'react';
+import { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { AppText, Badge, Glow, Screen, ScreenHeader } from '@/components/ui';
+import { AppText, Badge, Glow, Screen, ScreenHeader, StatTile } from '@/components/ui';
 import { MemoryWall } from '@/components/recuerdos/MemoryWall';
 import { TripMapCard } from '@/components/viaje/TripMapCard';
 import { useNow } from '@/hooks/useNow';
 import { useSession } from '@/hooks/useSession';
 import { useTripMetrics } from '@/hooks/useTripMetrics';
+import { useTripShares } from '@/hooks/useTripShares';
 import { formatDuration, formatEuros, formatKm } from '@/lib/format';
-import { fuelCostCents, splitEqually } from '@/lib/split';
+import { fuelCostCents } from '@/lib/split';
+import type { ExtraExpense } from '@/lib/stretches';
 import { averageSpeedKmh, formatFuelPrice } from '@/lib/tripStatus';
 import { radius, spacing, useStyles, useTheme, type Palette } from '@/theme';
-
-type MciName = ComponentProps<typeof MaterialCommunityIcons>['name'];
 
 /**
  * Pestaña Viaje: mapa en vivo con el destino, la ruta y la hora de llegada (#29), y distancia,
@@ -34,8 +34,9 @@ export default function ViajeScreen() {
   const speed = averageSpeedKmh(distance, seconds);
   const price = session?.fuelPriceEurL ?? null;
   const cost = price && session ? fuelCostCents(distance, session.consumptionL100km, price) : 0;
-  const ids = members.map((member) => member.user_id);
-  const share = ids.length > 0 ? Math.max(...Object.values(splitEqually(cost, ids))) : 0;
+  const { shares, km } = useTripShares(cost, NO_EXTRAS);
+  const share = myId !== null ? (shares[myId] ?? 0) : 0;
+  const myKm = myId !== null ? (km[myId] ?? 0) : 0;
   const carLat = metrics?.last_lat ?? null;
   const carLon = metrics?.last_lon ?? null;
   const car = useMemo(() => (carLat !== null && carLon !== null ? { lat: carLat, lon: carLon } : null), [carLat, carLon]);
@@ -67,7 +68,7 @@ export default function ViajeScreen() {
 
       <View style={styles.hero} accessible accessibilityLabel={`Habéis recorrido ${formatKm(distance)}`}>
         <Glow cy={0.9} />
-        <Badge label="Midiendo con el GPS del conductor" tone="live" />
+        <Badge label={session.isDemo ? "Demostración: el coche avanza solo" : "Midiendo con el GPS del conductor"} tone="live" />
         <AppText variant="hero" style={styles.big}>
           {formatKm(distance)}
         </AppText>
@@ -75,10 +76,10 @@ export default function ViajeScreen() {
       </View>
 
       <View style={styles.grid}>
-        <Stat icon="timer-outline" label="Tiempo" value={formatDuration(seconds)} />
-        <Stat icon="speedometer" label="Velocidad media" value={speed !== null ? `${speed} km/h` : '—'} />
-        <Stat icon="gas-station" label="Combustible" value={price !== null ? `${formatFuelPrice(price)} €/L` : '—'} />
-        <Stat icon="account-group" label="En el coche" value={String(members.length)} />
+        <StatTile icon="timer-outline" tint="violet" label="Tiempo" value={formatDuration(seconds)} />
+        <StatTile icon="speedometer" tint="blue" label="Velocidad media" value={speed !== null ? `${speed} km/h` : '—'} />
+        <StatTile icon="gas-station" tint="amber" label="Combustible" value={price !== null ? `${formatFuelPrice(price)} €/L` : '—'} />
+        <StatTile icon="account-group" tint="teal" label="En el coche" value={String(members.length)} />
       </View>
 
       <View style={[styles.cost, { backgroundColor: colors.surface }]}>
@@ -90,14 +91,14 @@ export default function ViajeScreen() {
         </View>
         <View style={styles.costRow}>
           <AppText color={colors.textSecondary} style={styles.flex}>
-            Te tocaría pagar (a partes iguales, conductor incluido)
+            Te tocaría pagar por tus {formatKm(myKm)} en el coche
           </AppText>
           <AppText variant="heading" color={colors.primaryText}>
             {formatEuros(share)}
           </AppText>
         </View>
         <AppText variant="caption" color={colors.textTertiary}>
-          El reparto definitivo, con peajes y parking, se hace al terminar el viaje.
+          Cada uno paga la gasolina de los km que va dentro, conductor incluido. El reparto definitivo, con peajes y parking, se hace al terminar el viaje.
         </AppText>
       </View>
 
@@ -107,21 +108,7 @@ export default function ViajeScreen() {
   );
 }
 
-function Stat({ icon, label, value }: { icon: MciName; label: string; value: string }) {
-  const { colors } = useTheme();
-  const styles = useStyles(makeStyles);
-  return (
-    <View style={[styles.stat, { backgroundColor: colors.surface }]} accessible accessibilityLabel={`${label}: ${value}`}>
-      <MaterialCommunityIcons name={icon} size={22} color={colors.primary} />
-      <AppText variant="title" numberOfLines={1} adjustsFontSizeToFit>
-        {value}
-      </AppText>
-      <AppText variant="caption" color={colors.textSecondary}>
-        {label}
-      </AppText>
-    </View>
-  );
-}
+const NO_EXTRAS: readonly ExtraExpense[] = [];
 
 const makeStyles = (c: Palette) =>
   StyleSheet.create({
@@ -148,7 +135,6 @@ const makeStyles = (c: Palette) =>
     },
     big: { fontSize: 64, lineHeight: 68, letterSpacing: -2.5, marginTop: spacing.sm },
     grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm + 4 },
-    stat: { flexBasis: '47%', flexGrow: 1, padding: spacing.md, borderRadius: radius.lg, gap: 4 },
     cost: { padding: spacing.md + 4, borderRadius: radius.lg, gap: spacing.sm },
     costRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
     flex: { flex: 1 },

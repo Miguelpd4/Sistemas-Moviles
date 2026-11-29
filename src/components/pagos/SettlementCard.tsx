@@ -33,6 +33,9 @@ export function SettlementCard({ money, people, myId, pay }: Props) {
   const toPay = pending(money.iPay);
   const toReceive = pending(money.iReceive);
   const share = myId !== null ? (money.shares[myId] ?? 0) : Math.max(0, ...Object.values(money.shares));
+  const shareRows = Object.entries(money.shares)
+    .filter(([id, cents]) => cents > 0 || byId.has(id))
+    .sort((a, b) => b[1] - a[1]);
   // Los míos primero, después los del resto.
   const others = [...money.payments].sort(
     (a, b) => Number(b.from_user === myId || b.to_user === myId) - Number(a.from_user === myId || a.to_user === myId),
@@ -61,8 +64,25 @@ export function SettlementCard({ money, people, myId, pay }: Props) {
         <Line icon="flame-outline" label="Gasolina" value={formatEuros(money.fuelCents)} />
         {money.extrasCents > 0 ? <Line icon="receipt-outline" label="Peajes, parking y otros" value={formatEuros(money.extrasCents)} /> : null}
         <Line icon="wallet-outline" label="Total del viaje" value={formatEuros(money.totalCents)} strong />
-        <Line icon="people-outline" label="A cada uno le toca (conductor incluido)" value={formatEuros(share)} />
+        <Line icon="people-outline" label={myId !== null ? 'Tu parte' : 'La parte más alta'} value={formatEuros(share)} />
       </View>
+
+      {shareRows.length > 1 && money.totalCents > 0 ? (
+        <View style={styles.list}>
+          <AppText variant="heading">Lo que le toca a cada uno</AppText>
+          <AppText variant="caption" color={colors.textSecondary}>
+            La gasolina, por los km que fue cada uno en el coche (conductor incluido); los peajes y el parking, entre los que iban.
+          </AppText>
+          {shareRows.map(([id, cents]) => (
+            <View key={id} style={styles.shareRow} accessible accessibilityLabel={`${name(id)}: ${formatEuros(cents)}`}>
+              <AppText style={styles.flex} numberOfLines={1} color={id === myId ? colors.text : colors.textSecondary}>
+                {name(id)}
+              </AppText>
+              <AppText variant={id === myId ? 'bodyStrong' : 'body'}>{formatEuros(cents)}</AppText>
+            </View>
+          ))}
+        </View>
+      ) : null}
 
       {others.length > 0 ? (
         <View style={styles.list}>
@@ -144,6 +164,8 @@ const makeStyles = (c: Palette) =>
     head: { alignItems: 'center', gap: spacing.xs },
     lines: { gap: spacing.sm },
     list: { gap: spacing.sm },
+    shareRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+    flex: { flex: 1 },
     payment: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.xs },
     paymentText: { flex: 1, gap: 2 },
     center: { textAlign: 'center' },
