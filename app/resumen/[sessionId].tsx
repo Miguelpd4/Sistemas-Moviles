@@ -7,6 +7,7 @@ import { TripRanking } from '@/components/juegos/TripRanking';
 import { MemoryWall } from '@/components/recuerdos/MemoryWall';
 import { TripWrapped, type WrappedPerson } from '@/components/wrapped/TripWrapped';
 import { SettlementCard } from '@/components/pagos/SettlementCard';
+import { ShareTripSection } from '@/components/share/ShareTripSection';
 import { AppText, Avatar, Badge, Button, Notice, Screen, ScreenHeader, SectionHeader, Skeleton, SkeletonCards, StatTile } from '@/components/ui';
 import { useAuth } from '@/hooks/useAuth';
 import { useTripMoney } from '@/hooks/useTripMoney';
@@ -104,11 +105,22 @@ export default function ResumenScreen() {
 
           {money.error ? <Notice message={money.error} /> : null}
           {summary ? (
-            <SettlementCard money={summary} people={members} myId={myId} pay={{ payees: money.payees, onMarkPaid: money.markPaid }} />
+            <SettlementCard money={summary} people={everyone} myId={myId} pay={{ payees: money.payees, onMarkPaid: money.markPaid }} />
           ) : null}
 
           {started ? <TripRanking standings={ranking.standings} error={ranking.error} final={session.status === 'finalizada'} /> : null}
           {started ? <TripWrapped sessionId={session.id} people={people} /> : null}
+          {started && session.status === 'finalizada' ? (
+            <ShareTripSection
+              session={session}
+              distanceM={distance}
+              durationS={seconds}
+              people={members.length}
+              co2Kg={co2SavedKg(distance, members.length)}
+              standings={ranking.standings}
+              myId={myId}
+            />
+          ) : null}
 
           <View style={styles.people}>
             <SectionHeader title="Quién iba" aside={`${members.length} personas`} />

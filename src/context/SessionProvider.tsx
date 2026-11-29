@@ -21,6 +21,8 @@ export type SessionContextValue = {
   members: SessionMember[];
   /** Los que esperan aprobación. */
   pending: SessionMember[];
+  /** Todos los que han entrado alguna vez (también quien se bajó), para nombrarlos en el reparto (#75). */
+  everyone: SessionMember[];
   me: SessionMember | null;
   myId: string | null;
   isHost: boolean;
@@ -175,6 +177,7 @@ export function SessionProvider({ sessionId, children }: Props) {
       session,
       members,
       pending,
+      everyone: allMembers,
       me,
       myId,
       isHost,
@@ -187,7 +190,7 @@ export function SessionProvider({ sessionId, children }: Props) {
       send,
       on,
     }),
-    [sessionId, session, members, pending, me, myId, isHost, isAdmin, online, status, loading, error, reload, send, on],
+    [sessionId, session, members, pending, allMembers, me, myId, isHost, isAdmin, online, status, loading, error, reload, send, on],
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;

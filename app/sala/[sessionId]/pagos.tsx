@@ -18,12 +18,12 @@ import { spacing } from '@/theme';
  * Bizum (#27).
  */
 export default function PagosScreen() {
-  const { sessionId, session, members, myId } = useSession();
+  const { sessionId, session, members, everyone, myId } = useSession();
   const finished = session?.status === 'finalizada';
   const { expenses, payments, payees, error, markPaid, reload } = useTripMoney(sessionId, true);
   const [adding, setAdding] = useState(false);
 
-  const names = useMemo(() => Object.fromEntries(members.map((member) => [member.user_id, member.display_name])), [members]);
+  const names = useMemo(() => Object.fromEntries(everyone.map((member) => [member.user_id, member.display_name])), [everyone]);
   const extras = useMemo(() => (expenses ?? []).filter((expense) => expense.kind !== 'combustible'), [expenses]);
   const remove = useCallback(
     async (id: string) => {
@@ -43,7 +43,7 @@ export default function PagosScreen() {
         <>
           <SettlementCard
             money={tripMoney(expenses, payments, members.map((member) => member.user_id), myId)}
-            people={members}
+            people={everyone}
             myId={myId}
             pay={{ payees, onMarkPaid: markPaid }}
           />

@@ -59,20 +59,22 @@ export function ArrivalBet({ arrival, people, myId }: Props) {
       <View style={styles.head}>
         <IconTile icon="flag-checkered" tint="amber" solid size={44} />
         <View style={styles.flex}>
-          <AppText variant="overline" color={accent.text}>
-            Kilómetro de oro
-          </AppText>
+          <View style={styles.overline}>
+            <AppText variant="overline" color={accent.text} style={styles.flex} numberOfLines={1}>
+              Kilómetro de oro
+            </AppText>
+            {arrival.phase === 'betting' ? (
+              <Badge label={`Quedan ${formatClock(arrival.secondsLeft * 1000)}`} tone="primary" />
+            ) : arrival.phase === 'waiting' ? (
+              <Badge label="Cerradas" tone="neutral" />
+            ) : null}
+          </View>
           <AppText variant="heading" numberOfLines={2}>
             {arrival.phase === 'result'
               ? `Llegasteis a las ${arrival.arrivedAt !== null ? clockLabel(arrival.arrivedAt) : '—'}`
               : `¿A qué hora llegáis${arrival.destinationName ? ` a ${arrival.destinationName}` : ''}?`}
           </AppText>
         </View>
-        {arrival.phase === 'betting' ? (
-          <Badge label={`Quedan ${formatClock(arrival.secondsLeft * 1000)}`} tone="primary" />
-        ) : arrival.phase === 'waiting' ? (
-          <Badge label="Apuestas cerradas" tone="neutral" />
-        ) : null}
       </View>
       {error ? <Notice message={error} /> : null}
 
@@ -194,7 +196,8 @@ const makeStyles = (c: Palette) =>
       overflow: 'hidden',
     },
     stripe: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 5 },
-    head: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm + 4 },
+    head: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm + 4 },
+    overline: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 24 },
     flex: { flex: 1 },
     center: { textAlign: 'center' },
     picker: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs + 2 },

@@ -38,7 +38,7 @@ export function DriverEta({ destination, car }: Props) {
         </View>
       ) : (
         <AppText variant="heading" color={driverColors.text}>
-          {locationError ?? 'Buscando dónde estás…'}
+          {here !== null ? 'Calculando la ruta…' : (locationError ?? 'Buscando dónde estás…')}
         </AppText>
       )}
     </View>
