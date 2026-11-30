@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
-import { RefreshControl, ScrollView, StyleSheet } from 'react-native';
+import { RefreshControl, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
-import { spacing, useTheme } from '@/theme';
+import { layout, spacing, useTheme } from '@/theme';
 
 type Props = {
   children: ReactNode;
@@ -14,13 +14,18 @@ type Props = {
   onRefresh?: () => void;
 };
 
-/** Contenedor base de pantalla: fondo del tema, márgenes seguros y scroll. */
+/**
+ * Contenedor base de pantalla: fondo del tema, márgenes seguros y scroll. En tablet y ordenador el
+ * contenido no se estira: se centra con un ancho de lectura (`layout.maxContent`) y márgenes más amplios.
+ */
 export function Screen({ children, edges = ['top'], background, refreshing = false, onRefresh }: Props) {
   const { colors } = useTheme();
+  const { width } = useWindowDimensions();
+  const wide = width >= layout.wideBreakpoint;
   return (
     <SafeAreaView edges={edges} style={[styles.safe, { backgroundColor: background ?? colors.background }]}>
       <ScrollView
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[styles.content, wide && styles.wide]}
         keyboardShouldPersistTaps="handled"
         refreshControl={
           onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} colors={[colors.primary]} /> : undefined
@@ -34,5 +39,14 @@ export function Screen({ children, edges = ['top'], background, refreshing = fal
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  content: { paddingHorizontal: spacing.lg - 4, paddingTop: spacing.md, paddingBottom: spacing.xxl, gap: spacing.md },
+  content: {
+    width: '100%',
+    maxWidth: layout.maxContent,
+    alignSelf: 'center',
+    paddingHorizontal: spacing.gutter,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.xxl,
+    gap: spacing.md,
+  },
+  wide: { paddingHorizontal: layout.gutterWide, paddingTop: spacing.xl },
 });

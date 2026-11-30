@@ -26,7 +26,7 @@ function ChipBase({ label, selected = false, onPress, role = 'radio' }: Props) {
         styles.chip,
         {
           backgroundColor: selected ? colors.primary : pressed ? colors.surfaceStrong : colors.surface,
-          borderColor: selected ? colors.primary : colors.border,
+          borderColor: selected ? colors.primary : colors.borderStrong,
         },
       ]}
     >

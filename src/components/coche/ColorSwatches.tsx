@@ -35,7 +35,7 @@ export function ColorSwatches({ value, onChange }: Props) {
                   { backgroundColor: color.hex, borderColor: light ? carDrawing.outline : colors.borderStrong },
                 ]}
               >
-                {selected ? <Ionicons name="checkmark" size={20} color={light ? carDrawing.tyre : colors.textOnPrimary} /> : null}
+                {selected ? <Ionicons name="checkmark" size={20} color={light ? carDrawing.tyre : colors.onColor} /> : null}
               </View>
             </Pressable>
           );

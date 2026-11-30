@@ -8,7 +8,7 @@ type Tone = 'default' | 'raised' | 'outline' | 'inverse' | 'accent';
 type Props = {
   children: ReactNode;
   /**
-   * default: superficie sobre el fondo.
+   * default: superficie sobre el fondo, con un borde fino que la separa (el relieve de COPI).
    * raised: lo principal de la pantalla (con borde y sombra).
    * outline: transparente con borde (listas y ajustes).
    * inverse: en el color contrario al tema.
@@ -27,7 +27,7 @@ export function Card({ children, tone = 'default', style }: Props) {
 const makeStyles = (c: Palette) =>
   StyleSheet.create({
     base: { borderRadius: radius.lg, padding: spacing.lg - 4, gap: spacing.md },
-    default: { backgroundColor: c.surface },
+    default: { backgroundColor: c.surface, borderWidth: 1, borderColor: c.border },
     raised: { backgroundColor: c.surfaceRaised, borderWidth: 1, borderColor: c.border },
     outline: { backgroundColor: 'transparent', borderWidth: 1, borderColor: c.border },
     inverse: { backgroundColor: c.inverse },

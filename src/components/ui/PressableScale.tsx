@@ -12,6 +12,8 @@ type Props = Omit<PressableProps, 'style' | 'children'> & {
   style?: StyleProp<ViewStyle>;
   /** Estilo mientras se pulsa (por ejemplo, otro fondo). */
   pressedStyle?: StyleProp<ViewStyle>;
+  /** Estilo con el ratón encima (solo en la web y con ratón). */
+  hoveredStyle?: StyleProp<ViewStyle>;
   /** Cuánto encoge al pulsar (1 = nada). */
   scaleTo?: number;
   /** Vibración ligera al tocar (solo en el móvil). */
@@ -20,12 +22,27 @@ type Props = Omit<PressableProps, 'style' | 'children'> & {
 
 /**
  * Zona pulsable de COPI: encoge un poco con un muelle al pulsar (sin animación si el sistema pide
- * reducir el movimiento) y puede vibrar suavemente. Base de botones y tarjetas pulsables.
+ * reducir el movimiento), cambia de fondo con el ratón encima en la web y puede vibrar suavemente.
+ * Base de botones y tarjetas pulsables.
  */
-export function PressableScale({ children, style, pressedStyle, scaleTo = 0.97, haptic = false, onPressIn, onPressOut, onPress, ...rest }: Props) {
+export function PressableScale({
+  children,
+  style,
+  pressedStyle,
+  hoveredStyle,
+  scaleTo = 0.97,
+  haptic = false,
+  onPressIn,
+  onPressOut,
+  onPress,
+  onHoverIn,
+  onHoverOut,
+  ...rest
+}: Props) {
   const reduceMotion = useReducedMotion();
   const scale = useSharedValue(1);
   const [pressed, setPressed] = useState(false);
+  const [hovered, setHovered] = useState(false);
   const animated = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
 
   const pressIn = (event: GestureResponderEvent) => {
@@ -44,7 +61,21 @@ export function PressableScale({ children, style, pressedStyle, scaleTo = 0.97, 
   };
 
   return (
-    <AnimatedPressable {...rest} onPressIn={pressIn} onPressOut={pressOut} onPress={press} style={[style, pressed && pressedStyle, animated]}>
+    <AnimatedPressable
+      {...rest}
+      onPressIn={pressIn}
+      onPressOut={pressOut}
+      onPress={press}
+      onHoverIn={(event) => {
+        setHovered(true);
+        onHoverIn?.(event);
+      }}
+      onHoverOut={(event) => {
+        setHovered(false);
+        onHoverOut?.(event);
+      }}
+      style={[style, hovered && !pressed && hoveredStyle, pressed && pressedStyle, animated]}
+    >
       {children}
     </AnimatedPressable>
   );

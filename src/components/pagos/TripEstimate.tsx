@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { AppText, Avatar, Glow, IconTile } from '@/components/ui';
+import { AppText, Avatar, IconTile } from '@/components/ui';
 import { useSession } from '@/hooks/useSession';
 import { useTripMetrics } from '@/hooks/useTripMetrics';
 import { useTripShares } from '@/hooks/useTripShares';
@@ -35,7 +35,6 @@ export function TripEstimate({ extras }: { extras: readonly Extra[] }) {
 
   return (
     <View style={styles.card} accessible accessibilityLabel={`Lleváis ${formatEuros(total)}. Te tocaría ${formatEuros(mine)}.`}>
-      <Glow cy={0.05} cx={0.85} />
       <AppText variant="overline" color={colors.primaryText}>
         {started ? 'Lleváis gastado' : 'Aún no habéis salido'}
       </AppText>

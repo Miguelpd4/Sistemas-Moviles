@@ -55,7 +55,7 @@ function CarVisualBase({ car, ratio = 0.5, localUri = null }: Props) {
           />
           {fromWikipedia ? (
             <View style={[styles.credit, { backgroundColor: colors.overlay }]}>
-              <AppText variant="caption" color={colors.textOnPrimary} style={styles.creditText}>
+              <AppText variant="caption" color={colors.onColor} style={styles.creditText}>
                 Foto: Wikipedia
               </AppText>
             </View>

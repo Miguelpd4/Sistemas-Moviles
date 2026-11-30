@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { StyleSheet, View } from 'react-native';
 
-import { AppText, Avatar, Badge, Glow } from '@/components/ui';
+import { AppText, Avatar, Badge } from '@/components/ui';
 import { formatEuros } from '@/lib/format';
 import type { MoneyPayment, TripMoney } from '@/lib/tripMoney';
 import type { Payee } from '@/services/supabase/payments';
@@ -52,7 +52,6 @@ export function SettlementCard({ money, people, myId, pay }: Props) {
 
   return (
     <View style={styles.card}>
-      <Glow cy={0.15} />
       <View style={styles.head} accessible accessibilityLabel={`${headline.label}: ${headline.value}`}>
         <AppText color={colors.textSecondary}>{headline.label}</AppText>
         <AppText variant="hero" color={colors.primaryText}>

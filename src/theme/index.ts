@@ -3,6 +3,8 @@ export {
   carDrawing,
   carPaint,
   darkColors,
+  layout,
+  motion,
   driverColors,
   elevationFor,
   fonts,

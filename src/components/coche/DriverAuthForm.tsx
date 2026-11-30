@@ -102,6 +102,6 @@ export function DriverAuthForm() {
 }
 
 const styles = StyleSheet.create({
-  tabs: { flexDirection: 'row', borderRadius: radius.pill, padding: spacing.xs },
-  tab: { flex: 1, alignItems: 'center', paddingVertical: spacing.sm, borderRadius: radius.pill, minHeight: 44, justifyContent: 'center' },
+  tabs: { flexDirection: 'row', borderRadius: radius.md, padding: spacing.xs },
+  tab: { flex: 1, alignItems: 'center', paddingVertical: spacing.sm, borderRadius: radius.sm, minHeight: 44, justifyContent: 'center' },
 });

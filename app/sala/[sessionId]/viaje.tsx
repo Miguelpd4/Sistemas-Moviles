@@ -2,7 +2,7 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { AppText, Badge, Glow, Screen, ScreenHeader, StatTile } from '@/components/ui';
+import { AppText, Badge, Screen, ScreenHeader, StatTile } from '@/components/ui';
 import { MemoryWall } from '@/components/recuerdos/MemoryWall';
 import { TripMapCard } from '@/components/viaje/TripMapCard';
 import { useNow } from '@/hooks/useNow';
@@ -49,7 +49,6 @@ export default function ViajeScreen() {
       <Screen>
         <ScreenHeader eyebrow="Viaje" title="Aún no habéis salido" />
         <View style={styles.waiting}>
-          <Glow cy={0.15} />
           <MaterialCommunityIcons name="map-marker-path" size={48} color={colors.primary} />
           <AppText variant="heading" style={styles.center}>
             Abajo tienes la ruta y el tiempo hasta el destino desde donde estás. Cuando el conductor pulse «Iniciar viaje», aquí verás también los kilómetros y lo que va costando la gasolina.
@@ -67,7 +66,6 @@ export default function ViajeScreen() {
       {mapCard}
 
       <View style={styles.hero} accessible accessibilityLabel={`Habéis recorrido ${formatKm(distance)}`}>
-        <Glow cy={0.9} />
         <Badge label={session.isDemo ? "Demostración: el coche avanza solo" : "Midiendo con el GPS del conductor"} tone="live" />
         <AppText variant="hero" style={styles.big}>
           {formatKm(distance)}

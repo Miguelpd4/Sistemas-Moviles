@@ -6,10 +6,11 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { radius, spacing, useTheme } from '@/theme';
 
 import { AppText } from './AppText';
+import { RoadMark } from './RoadMark';
 
 type Props = {
   title: string;
-  /** Línea pequeña en naranja encima del título (fecha, contexto). */
+  /** Línea pequeña en naranja encima del título (fecha, contexto), con la marca vial delante. */
   eyebrow?: string | null;
   subtitle?: string | null;
   /** Muestra la flecha de volver (pantallas fuera de la barra inferior). */
@@ -40,9 +41,12 @@ export function ScreenHeader({ title, eyebrow, subtitle, back = false, right }: 
       <View style={styles.row}>
         <View style={styles.text}>
           {eyebrow ? (
-            <AppText variant="overline" color={colors.primaryText}>
-              {eyebrow}
-            </AppText>
+            <View style={styles.eyebrow}>
+              <RoadMark />
+              <AppText variant="overline" color={colors.primaryText}>
+                {eyebrow}
+              </AppText>
+            </View>
           ) : null}
           <AppText variant="display" accessibilityRole="header">
             {title}
@@ -57,7 +61,8 @@ export function ScreenHeader({ title, eyebrow, subtitle, back = false, right }: 
 
 const styles = StyleSheet.create({
   wrapper: { gap: spacing.md, marginBottom: spacing.sm, marginTop: spacing.sm },
-  back: { width: 44, height: 44, borderRadius: radius.pill, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  back: { width: 44, height: 44, borderRadius: radius.md, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  text: { flex: 1, gap: spacing.xs },
+  text: { flex: 1, gap: spacing.xs + 2 },
+  eyebrow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
 });

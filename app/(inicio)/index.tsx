@@ -10,7 +10,7 @@ import { TripCard } from '@/components/historial/TripCard';
 import { AccountsSummary } from '@/components/inicio/AccountsSummary';
 import { CurrentTripCard } from '@/components/inicio/CurrentTripCard';
 import { QuickAction } from '@/components/inicio/QuickAction';
-import { AppText, Avatar, BrandMark, Button, Glow, IconTile, Notice, PressableScale, Screen, SectionHeader } from '@/components/ui';
+import { AppText, Avatar, BrandMark, Button, IconTile, Notice, PressableScale, RoadMark, Screen, SectionHeader } from '@/components/ui';
 import { useAccounts } from '@/hooks/useAccounts';
 import { useAuth } from '@/hooks/useAuth';
 import { useCurrentTrip } from '@/hooks/useCurrentTrip';
@@ -24,6 +24,7 @@ import { startSession } from '@/services/supabase/sessions';
 import { radius, spacing, useStyles, useTheme, type Palette } from '@/theme';
 
 type MciName = ComponentProps<typeof MaterialCommunityIcons>['name'];
+type QuickItem = Omit<ComponentProps<typeof QuickAction>, 'divider'>;
 
 const HOW_IT_WORKS: readonly { icon: MciName; tint: 'teal' | 'violet' | 'green'; title: string; text: string }[] = [
   { icon: 'nfc-variant', tint: 'teal', title: 'Toca la pegatina', text: 'Acerca el móvil a la pegatina del coche. Sin cuentas ni descargas.' },
@@ -116,6 +117,16 @@ export default function InicioScreen() {
 
   const firstName = profile?.display_name?.split(' ')[0];
 
+  // Los mismos accesos de siempre, ahora como filas de un grupo.
+  const quickActions: QuickItem[] = [
+    ...(isDriver || trip !== null ? [{ icon: 'nfc-variant', tint: 'teal', title: 'Unirse', subtitle: 'Pegatina o QR', onPress: join } satisfies QuickItem] : []),
+    { icon: 'history', tint: 'blue', title: 'Historial', subtitle: 'Tus viajes', onPress: () => router.push('/historial') },
+    { icon: 'wallet-outline', tint: 'green', title: 'Cuentas', subtitle: 'Deudas y pagos', onPress: () => router.push('/cuentas') },
+    isDriver
+      ? { icon: 'car-side', tint: 'violet', title: 'Mi coche', subtitle: 'Pegatina y datos', onPress: () => router.push('/mi-coche') }
+      : { icon: 'account-circle-outline', tint: 'violet', title: 'Perfil', subtitle: 'Recuerdos y estadísticas', onPress: () => router.push('/perfil') },
+  ];
+
   return (
     <Screen>
       <View style={styles.header}>
@@ -149,8 +160,7 @@ export default function InicioScreen() {
 
       {isDriver && car === null ? (
         <View style={styles.promo}>
-          <Glow cy={0.1} cx={0.85} />
-          <IconTile icon="steering" size={52} />
+          <IconTile icon="steering" size={48} />
           <AppText variant="title">Registra tu coche</AppText>
           <AppText color={colors.textSecondary}>
             Marca, modelo y color. Te damos el código de la pegatina y ya puedes crear viajes.
@@ -167,24 +177,30 @@ export default function InicioScreen() {
           haptic
           scaleTo={0.985}
           style={styles.joinHero}
+          hoveredStyle={{ borderColor: colors.borderStrong }}
         >
-          <Glow cy={0.2} />
-          <View style={styles.nfcHalo}>
-            <View style={styles.nfcRing}>
-              <View style={styles.nfcCore}>
-                <MaterialCommunityIcons name="nfc-variant" size={44} color={colors.textOnPrimary} />
-              </View>
+          <View style={styles.joinTop}>
+            <View style={styles.nfcCore}>
+              <MaterialCommunityIcons name="nfc-variant" size={30} color={colors.textOnPrimary} />
+            </View>
+            {/* Ondas de la pegatina: decorativas. */}
+            <View style={styles.waves} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+              <View style={[styles.wave, styles.wave1]} />
+              <View style={[styles.wave, styles.wave2]} />
+              <View style={[styles.wave, styles.wave3]} />
             </View>
           </View>
-          <AppText variant="overline" color={colors.primaryText}>
-            Toca. Sube. Viaja.
-          </AppText>
-          <AppText variant="display" style={styles.center}>
-            Súbete a un coche
-          </AppText>
-          <AppText color={colors.textSecondary} style={styles.center}>
-            Toca la pegatina del coche con el móvil o escanea el QR del conductor.
-          </AppText>
+          <View style={styles.joinText}>
+            <View style={styles.eyebrow}>
+              <RoadMark />
+              <AppText variant="overline" color={colors.primaryText}>
+                Toca. Sube. Viaja.
+              </AppText>
+            </View>
+            <AppText variant="display">Súbete a un coche</AppText>
+            <AppText color={colors.textSecondary}>Toca la pegatina del coche con el móvil o escanea el QR del conductor.</AppText>
+          </View>
+          {/* Parece un botón, pero es parte de la tarjeta (que ya es el botón): un botón dentro de otro no vale en la web. */}
           <View style={styles.joinButton}>
             <AppText variant="heading" color={colors.textOnPrimary}>
               Unirse
@@ -203,15 +219,10 @@ export default function InicioScreen() {
 
       {money && (money.oweCents > 0 || money.owedCents > 0) ? <AccountsSummary oweCents={money.oweCents} owedCents={money.owedCents} /> : null}
 
-      <View style={styles.grid}>
-        {isDriver || trip !== null ? <QuickAction icon="nfc-variant" tint="teal" title="Unirse" subtitle="Pegatina o QR" onPress={join} /> : null}
-        <QuickAction icon="history" tint="blue" title="Historial" subtitle="Tus viajes" onPress={() => router.push('/historial')} />
-        <QuickAction icon="wallet-outline" tint="green" title="Cuentas" subtitle="Deudas y pagos" onPress={() => router.push('/cuentas')} />
-        {isDriver ? (
-          <QuickAction icon="car-side" tint="violet" title="Mi coche" subtitle="Pegatina y datos" onPress={() => router.push('/mi-coche')} />
-        ) : (
-          <QuickAction icon="account-circle-outline" tint="violet" title="Perfil" subtitle="Recuerdos y estadísticas" onPress={() => router.push('/perfil')} />
-        )}
+      <View style={styles.group}>
+        {quickActions.map((item, index) => (
+          <QuickAction key={item.title} {...item} divider={index > 0} />
+        ))}
       </View>
 
       {recent.length > 0 ? (
@@ -226,19 +237,26 @@ export default function InicioScreen() {
       {!isDriver && trip === null ? (
         <View style={styles.section}>
           <SectionHeader overline="Sin registrarte" title="Cómo funciona" />
-          {HOW_IT_WORKS.map((step, index) => (
-            <View key={step.title} style={styles.step}>
-              <IconTile icon={step.icon} tint={step.tint} size={48} />
-              <View style={styles.stepText}>
-                <AppText variant="heading">
-                  {index + 1}. {step.title}
-                </AppText>
-                <AppText variant="label" color={colors.textSecondary}>
-                  {step.text}
-                </AppText>
+          <View>
+            {HOW_IT_WORKS.map((step, index) => (
+              <View key={step.title} style={styles.step}>
+                {/* La ruta: los pasos unidos por una línea discontinua, como la carretera. */}
+                <View style={styles.stepRail}>
+                  <IconTile icon={step.icon} tint={step.tint} size={44} />
+                  {index < HOW_IT_WORKS.length - 1 ? <View style={styles.stepLine} /> : null}
+                </View>
+                <View style={styles.stepText}>
+                  <AppText variant="caption" color={colors.textTertiary}>
+                    Paso {index + 1}
+                  </AppText>
+                  <AppText variant="heading">{step.title}</AppText>
+                  <AppText variant="label" color={colors.textSecondary}>
+                    {step.text}
+                  </AppText>
+                </View>
               </View>
-            </View>
-          ))}
+            ))}
+          </View>
           <Button label="¿Conduces? Registra tu coche" variant="ghost" icon="car-sport-outline" onPress={() => router.push('/mi-coche')} />
         </View>
       ) : null}
@@ -270,59 +288,53 @@ const makeStyles = (c: Palette) =>
       borderColor: c.border,
       overflow: 'hidden',
     },
-    grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm + 4 },
-    section: { gap: spacing.sm + 4, marginTop: spacing.sm },
+    group: { borderRadius: radius.lg, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, overflow: 'hidden' },
+    section: { gap: spacing.md, marginTop: spacing.md },
     joinHero: {
-      alignItems: 'center',
-      gap: spacing.sm,
-      paddingHorizontal: spacing.lg,
-      paddingTop: spacing.xl,
-      paddingBottom: spacing.lg,
+      gap: spacing.lg - 4,
+      padding: spacing.lg - 4,
+      paddingTop: spacing.lg,
       borderRadius: radius.lg,
       backgroundColor: c.surfaceRaised,
       borderWidth: 1,
       borderColor: c.border,
       overflow: 'hidden',
     },
-    nfcHalo: {
-      width: 164,
-      height: 164,
-      borderRadius: 82,
-      backgroundColor: c.primarySoft,
-      alignItems: 'center',
-      justifyContent: 'center',
-      marginBottom: spacing.sm,
-    },
-    nfcRing: {
-      width: 120,
-      height: 120,
-      borderRadius: 60,
-      borderWidth: 1.5,
-      borderColor: c.primary,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
+    joinTop: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm + 2 },
     nfcCore: {
-      width: 88,
-      height: 88,
-      borderRadius: 44,
+      width: 60,
+      height: 60,
+      borderRadius: radius.md,
       backgroundColor: c.primary,
       alignItems: 'center',
       justifyContent: 'center',
     },
-    center: { textAlign: 'center' },
+    waves: { width: 96, height: 60 },
+    wave: {
+      position: 'absolute',
+      borderWidth: 2,
+      borderColor: c.primary,
+      borderLeftColor: 'transparent',
+      borderBottomColor: 'transparent',
+      transform: [{ rotate: '45deg' }],
+    },
+    wave1: { width: 24, height: 24, borderRadius: 12, left: 0, top: 18, opacity: 0.9 },
+    wave2: { width: 48, height: 48, borderRadius: 24, left: -12, top: 6, opacity: 0.5 },
+    wave3: { width: 72, height: 72, borderRadius: 36, left: -24, top: -6, opacity: 0.22 },
+    joinText: { gap: spacing.sm },
+    eyebrow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
     joinButton: {
-      marginTop: spacing.md,
-      alignSelf: 'stretch',
-      minHeight: 60,
-      borderRadius: radius.pill,
+      minHeight: 56,
+      borderRadius: radius.md,
       backgroundColor: c.primary,
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
       gap: spacing.sm,
     },
-    step: { flexDirection: 'row', gap: spacing.md, alignItems: 'center' },
-    stepText: { flex: 1, gap: 2 },
+    step: { flexDirection: 'row', gap: spacing.md },
+    stepRail: { alignItems: 'center', width: 44 },
+    stepLine: { flex: 1, width: 0, minHeight: 18, borderLeftWidth: 2, borderStyle: 'dashed', borderColor: c.borderStrong, marginVertical: spacing.xs },
+    stepText: { flex: 1, gap: 2, paddingBottom: spacing.lg - 4 },
     footer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, marginTop: spacing.lg, opacity: 0.8 },
   });

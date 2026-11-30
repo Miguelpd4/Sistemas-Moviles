@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { OptionList, type GameOption } from '@/components/juegos/OptionList';
 import { ResultsBars } from '@/components/juegos/ResultsBars';
-import { AppText, Avatar, Badge, Button, Glow, Notice } from '@/components/ui';
+import { AppText, Avatar, Badge, Button, Notice } from '@/components/ui';
 import type { DjRound } from '@/hooks/useDjRound';
 import { useSession } from '@/hooks/useSession';
 import { turnStatus, voteOptions, type TurnStatus } from '@/lib/games/dj';
@@ -134,7 +134,6 @@ function DjRoundPanelBase({ dj }: { dj: DjRound }) {
     const myPoints = answers.find((row) => row.user_id === myId)?.points ?? 0;
     return (
       <View style={styles.card}>
-        <Glow cy={0.1} />
         <Badge label="Ronda de DJ · resultado" tone="primary" />
         {winners.length > 0 ? (
           winners.map((option) => {
@@ -184,7 +183,6 @@ function DjRoundPanelBase({ dj }: { dj: DjRound }) {
   const mine = songs.some((song) => song.added_by === myId);
   return (
     <View style={styles.card}>
-      <Glow cy={0.1} />
       <View style={styles.head}>
         <Ionicons name="headset" size={24} color={colors.primary} />
         <AppText variant="title" accessibilityRole="header" style={styles.flex}>

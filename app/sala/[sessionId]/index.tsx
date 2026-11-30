@@ -9,7 +9,7 @@ import { PendingList } from '@/components/sala/PendingList';
 import { RoomShortcuts } from '@/components/sala/RoomShortcuts';
 import { RoomSettings } from '@/components/sala/RoomSettings';
 import { SeatMap, type SeatOccupant } from '@/components/sala/SeatMap';
-import { AppText, Badge, Button, Glow, Notice, Screen, SectionHeader, Sheet, Skeleton } from '@/components/ui';
+import { AppText, Badge, Button, Notice, Screen, SectionHeader, Sheet, Skeleton } from '@/components/ui';
 import { useSession } from '@/hooks/useSession';
 import { errorMessage } from '@/lib/errors';
 import { leaveSession, setCopilot } from '@/services/supabase/sessions';
@@ -53,7 +53,6 @@ export default function SalaScreen() {
     return (
       <Screen>
         <View style={styles.driving}>
-          <Glow cy={0.2} />
           <MaterialCommunityIcons name="steering" size={56} color={colors.primary} />
           <AppText variant="display" style={styles.center}>
             Estás conduciendo

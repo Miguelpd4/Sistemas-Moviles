@@ -12,7 +12,7 @@ import { PlateEntry, PlateFinders, PlateRanking, type PlateRow } from '@/compone
 import { OptionList, type GameOption } from '@/components/juegos/OptionList';
 import { ResultsBars } from '@/components/juegos/ResultsBars';
 import { TripRanking } from '@/components/juegos/TripRanking';
-import { AppText, Avatar, Badge, Button, Glow, Notice, Screen, ScreenHeader } from '@/components/ui';
+import { AppText, Avatar, Badge, Button, Notice, Screen, ScreenHeader } from '@/components/ui';
 import { gameInfo } from '@/games/registry';
 import { useActiveRound } from '@/hooks/useActiveRound';
 import { useArrivalBet } from '@/hooks/useArrivalBet';
@@ -510,7 +510,6 @@ export default function JuegosScreen() {
       ) : active ? (
         <View style={styles.block}>
           <View style={styles.question}>
-            <Glow cy={0.1} />
             <View style={styles.questionTop}>
               <Badge label={info?.name ?? 'Juego'} tone="primary" />
               {endsAt ? <Countdown secondsLeft={secondsLeft} totalSeconds={totalSeconds} /> : null}
@@ -623,7 +622,6 @@ export default function JuegosScreen() {
       ) : (
         <View style={styles.block}>
           <View style={styles.question}>
-            <Glow cy={0.1} />
             <Badge label="Resultado" tone="primary" />
             {isBingo ? (
               <AppText variant="display" color={colors.primaryText}>
