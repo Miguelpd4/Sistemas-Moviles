@@ -68,7 +68,7 @@ export function SearchBox({ full, onAdd }: Props) {
 
   return (
     <View style={styles.wrapper}>
-      <View style={[styles.field, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+      <View style={[styles.field, { backgroundColor: colors.surface, borderColor: colors.control }]}>
         <Ionicons name="search" size={20} color={colors.textTertiary} />
         <TextInput
           value={text}
@@ -137,7 +137,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.sm,
     borderWidth: 1.5,
-    borderRadius: radius.pill,
+    borderRadius: radius.md,
     paddingHorizontal: spacing.md,
     minHeight: 54,
   },

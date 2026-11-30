@@ -26,7 +26,7 @@ function IconTileBase({ icon, tint = 'primary', size = 44, solid = false }: Prop
       importantForAccessibility="no-hide-descendants"
       accessibilityElementsHidden
     >
-      <MaterialCommunityIcons name={icon} size={Math.round(size * 0.52)} color={solid ? colors.textOnPrimary : accent.text} />
+      <MaterialCommunityIcons name={icon} size={Math.round(size * 0.52)} color={solid ? (tint === 'primary' ? colors.textOnPrimary : colors.onColor) : accent.text} />
     </View>
   );
 }

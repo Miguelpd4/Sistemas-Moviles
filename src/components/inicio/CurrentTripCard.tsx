@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
-import { AppText, Glow, IconTile, LiveDot, PressableScale } from '@/components/ui';
+import { AppText, IconTile, LiveDot, PressableScale } from '@/components/ui';
 import type { CurrentTrip } from '@/services/supabase/sessions';
 import { radius, spacing, useStyles, useTheme, type Palette } from '@/theme';
 
@@ -39,7 +39,6 @@ export function CurrentTripCard({ trip }: { trip: CurrentTrip }) {
       scaleTo={0.985}
       style={styles.card}
     >
-      <Glow cy={0} cx={0.9} />
       <View style={styles.top}>
         <View style={styles.status}>
           <LiveDot color={live ? colors.success : colors.warning} />
@@ -80,7 +79,7 @@ const makeStyles = (c: Palette) =>
     action: {
       marginTop: spacing.sm,
       minHeight: 56,
-      borderRadius: radius.pill,
+      borderRadius: radius.md,
       backgroundColor: c.primary,
       flexDirection: 'row',
       alignItems: 'center',

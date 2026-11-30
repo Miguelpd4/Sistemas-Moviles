@@ -28,13 +28,16 @@ function toneColors(tone: Tone, c: Palette) {
   }
 }
 
-/** Aviso en línea, con una acción opcional (Reintentar). Los lectores de pantalla lo anuncian al aparecer. */
+/**
+ * Aviso en línea, con una acción opcional (Reintentar). Fondo suave y una barra de color a la
+ * izquierda, como un panel de señalización. Los lectores de pantalla lo anuncian al aparecer.
+ */
 function NoticeBase({ message, tone = 'error', action }: Props) {
   const { colors } = useTheme();
   const palette = toneColors(tone, colors);
   return (
     <View
-      style={[styles.box, { backgroundColor: palette.background, borderColor: palette.color }]}
+      style={[styles.box, { backgroundColor: palette.background, borderLeftColor: palette.color }]}
       accessibilityRole={tone === 'error' ? 'alert' : 'text'}
       accessibilityLiveRegion="polite"
     >
@@ -58,13 +61,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm + 2,
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
     paddingVertical: spacing.sm + 4,
     paddingHorizontal: spacing.md,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderLeftWidth: 3,
   },
   text: { flex: 1 },
-  action: { paddingHorizontal: spacing.sm + 4, paddingVertical: spacing.xs + 2, borderRadius: radius.pill, borderWidth: 1 },
+  action: { paddingHorizontal: spacing.sm + 4, paddingVertical: spacing.xs + 2, borderRadius: radius.sm, borderWidth: 1 },
 });
 
 export const Notice = memo(NoticeBase);

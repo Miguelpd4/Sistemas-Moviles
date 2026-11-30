@@ -43,13 +43,18 @@ export function ErrorStep({ message, onRetry }: { message: string; onRetry: () =
   const { colors } = useTheme();
   const styles = useStyles(makeStyles);
   return (
-    <View style={styles.block}>
+    <View style={[styles.block, styles.status]}>
       <View style={styles.bigIcon}>
-        <Ionicons name="car-outline" size={44} color={colors.textSecondary} />
+        <Ionicons name="car-outline" size={36} color={colors.textSecondary} />
       </View>
-      <AppText variant="display" accessibilityRole="header">
-        No se puede entrar ahora
-      </AppText>
+      <View style={styles.statusText}>
+        <AppText variant="overline" color={colors.textTertiary}>
+          Pegatina leída
+        </AppText>
+        <AppText variant="display" accessibilityRole="header">
+          No se puede entrar ahora
+        </AppText>
+      </View>
       <Notice message={message} />
       <Button label="Reintentar" icon="refresh" onPress={onRetry} />
     </View>
@@ -216,9 +221,9 @@ export function RejectedStep({ message, onHome }: { message: string; onHome: () 
   const { colors } = useTheme();
   const styles = useStyles(makeStyles);
   return (
-    <View style={styles.block}>
-      <View style={styles.bigIcon}>
-        <Ionicons name="close" size={44} color={colors.danger} />
+    <View style={[styles.block, styles.status]}>
+      <View style={[styles.bigIcon, { backgroundColor: colors.dangerSoft, borderColor: colors.dangerSoft }]}>
+        <Ionicons name="close" size={36} color={colors.danger} />
       </View>
       <AppText variant="display" accessibilityRole="header">
         No has entrado en este viaje
@@ -234,11 +239,15 @@ const makeStyles = (colors: Palette) =>
   block: { gap: spacing.lg },
   centered: { alignItems: 'center', justifyContent: 'center', gap: spacing.md, paddingVertical: spacing.xxl },
   center: { textAlign: 'center' },
+  status: { paddingTop: spacing.xl },
+  statusText: { gap: spacing.xs + 2 },
   bigIcon: {
-    width: 80,
-    height: 80,
-    borderRadius: radius.pill,
+    width: 72,
+    height: 72,
+    borderRadius: radius.lg,
     backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -246,7 +255,7 @@ const makeStyles = (colors: Palette) =>
   driverText: { flex: 1 },
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   driverAvatar: { padding: 3, borderRadius: radius.pill, borderWidth: 2, borderColor: colors.primary },
-  me: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.md, borderRadius: radius.lg, backgroundColor: colors.surface },
+  me: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.lg, borderRadius: radius.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   meRing: { padding: 5, borderRadius: radius.pill, borderWidth: 3, borderColor: colors.primary },
   actions: { gap: spacing.xs },
   waiting: {

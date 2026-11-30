@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { spacing, useTheme } from '@/theme';
 
 import { AppText } from './AppText';
+import { RoadMark } from './RoadMark';
 
 type Props = {
   title: string;
@@ -21,9 +22,12 @@ function SectionHeaderBase({ title, overline, aside, onAction }: Props) {
     <View style={styles.row}>
       <View style={styles.flex}>
         {overline ? (
-          <AppText variant="overline" color={colors.primaryText}>
-            {overline}
-          </AppText>
+          <View style={styles.overline}>
+            <RoadMark width={10} />
+            <AppText variant="overline" color={colors.primaryText}>
+              {overline}
+            </AppText>
+          </View>
         ) : null}
         <AppText variant="title" accessibilityRole="header">
           {title}
@@ -50,5 +54,6 @@ export const SectionHeader = memo(SectionHeaderBase);
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.md, marginTop: spacing.sm },
-  flex: { flex: 1, gap: 2 },
+  flex: { flex: 1, gap: 4 },
+  overline: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm - 2 },
 });

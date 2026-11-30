@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { AppText, Avatar, Badge, Button, EmptyState, Glow, Screen, ScreenHeader, type IconName } from '@/components/ui';
+import { AppText, Avatar, Badge, Button, EmptyState, Screen, ScreenHeader, type IconName } from '@/components/ui';
 import { MyMemories } from '@/components/perfil/MyMemories';
 import { StatsCard } from '@/components/perfil/StatsCard';
 import { useAuth } from '@/hooks/useAuth';
@@ -31,21 +31,29 @@ export default function PerfilScreen() {
 
   return (
     <Screen>
-      <ScreenHeader title="Perfil" />
+      <ScreenHeader title="Perfil" eyebrow="Recuerdos y ajustes" />
 
+      {/* Ficha de quien usa el móvil: personaje a la izquierda, nombre y papel a la derecha. */}
       <View style={styles.identity}>
-        <Glow cy={0.35} />
-        {profile ? (
-          <View style={styles.ring}>
-            <Avatar kind={profile.avatar_kind} value={profile.avatar_value} size={108} label={name} />
+        <View style={styles.identityRow}>
+          {profile ? (
+            <View style={styles.ring}>
+              <Avatar kind={profile.avatar_kind} value={profile.avatar_value} size={72} label={name} />
+            </View>
+          ) : (
+            <View style={styles.noAvatar} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+              <Ionicons name="person-outline" size={32} color={colors.textTertiary} />
+            </View>
+          )}
+          <View style={styles.identityText}>
+            <AppText variant="title" numberOfLines={2}>
+              {name}
+            </AppText>
+            <Badge label={isAnonymous ? 'Pasajero' : 'Conductor'} tone={isAnonymous ? 'neutral' : 'primary'} />
           </View>
-        ) : null}
-        <AppText variant="title" style={styles.center}>
-          {name}
-        </AppText>
-        <Badge label={isAnonymous ? 'Pasajero' : 'Conductor'} tone={isAnonymous ? 'neutral' : 'primary'} />
+        </View>
         {isAnonymous ? (
-          <AppText variant="label" color={colors.textSecondary} style={styles.center}>
+          <AppText variant="label" color={colors.textSecondary}>
             Tu nombre y tu personaje se guardan en este móvil para el próximo viaje.
           </AppText>
         ) : null}
@@ -77,8 +85,8 @@ export default function PerfilScreen() {
                 onPress={() => setPreference(option.value)}
                 style={[styles.segmentItem, selected && styles.segmentSelected]}
               >
-                <Ionicons name={option.icon} size={20} color={selected ? colors.textOnPrimary : colors.textSecondary} />
-                <AppText variant="label" color={selected ? colors.textOnPrimary : colors.text}>
+                <Ionicons name={option.icon} size={20} color={selected ? colors.primaryText : colors.textSecondary} />
+                <AppText variant="label" color={selected ? colors.text : colors.textSecondary}>
                   {option.label}
                 </AppText>
               </Pressable>
@@ -125,27 +133,37 @@ export default function PerfilScreen() {
 const makeStyles = (c: Palette) =>
   StyleSheet.create({
     identity: {
-      alignItems: 'center',
-      gap: spacing.sm,
-      paddingVertical: spacing.lg,
-      paddingHorizontal: spacing.lg,
+      gap: spacing.md,
+      padding: spacing.lg - 4,
       borderRadius: radius.lg,
       backgroundColor: c.surfaceRaised,
       borderWidth: 1,
       borderColor: c.border,
-      overflow: 'hidden',
     },
-    ring: { padding: 5, borderRadius: radius.pill, borderWidth: 3, borderColor: c.primary, marginBottom: spacing.xs },
-    center: { textAlign: 'center' },
-    section: { gap: spacing.sm + 4, padding: spacing.md + 4, borderRadius: radius.lg, backgroundColor: c.surface },
-    segment: { flexDirection: 'row', gap: 6, padding: 6, borderRadius: radius.md, backgroundColor: c.background },
+    identityRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+    identityText: { flex: 1, gap: spacing.sm },
+    ring: { padding: 3, borderRadius: radius.pill, borderWidth: 2, borderColor: c.primary },
+    noAvatar: {
+      width: 78,
+      height: 78,
+      borderRadius: radius.pill,
+      borderWidth: 1.5,
+      borderStyle: 'dashed',
+      borderColor: c.borderStrong,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    section: { gap: spacing.sm + 4, padding: spacing.md + 4, borderRadius: radius.lg, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border },
+    segment: { flexDirection: 'row', gap: 4, padding: 4, borderRadius: radius.md, backgroundColor: c.background, borderWidth: 1, borderColor: c.border },
     segmentItem: {
       flex: 1,
-      minHeight: 64,
+      minHeight: 60,
       borderRadius: radius.sm,
+      borderWidth: 1.5,
+      borderColor: 'transparent',
       alignItems: 'center',
       justifyContent: 'center',
       gap: 4,
     },
-    segmentSelected: { backgroundColor: c.primary },
+    segmentSelected: { backgroundColor: c.surfaceStrong, borderColor: c.primary },
   });

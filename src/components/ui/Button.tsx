@@ -24,18 +24,19 @@ type Props = Omit<PressableProps, 'children' | 'style'> & {
 function paletteFor(variant: Variant, c: Palette) {
   switch (variant) {
     case 'primary':
-      return { background: c.primary, pressed: c.primaryPressed, text: c.textOnPrimary, border: c.primary };
+      return { background: c.primary, hover: c.primaryText, pressed: c.primaryPressed, text: c.textOnPrimary, border: c.primary };
     case 'secondary':
-      return { background: c.surfaceStrong, pressed: c.borderStrong, text: c.text, border: c.surfaceStrong };
+      return { background: c.surfaceStrong, hover: c.borderStrong, pressed: c.borderStrong, text: c.text, border: c.borderStrong };
     case 'inverse':
-      return { background: c.inverse, pressed: c.inverseSoft, text: c.textOnInverse, border: c.inverse };
+      return { background: c.inverse, hover: c.inverseSoft, pressed: c.inverseSoft, text: c.textOnInverse, border: c.inverse };
     case 'ghost':
-      return { background: 'transparent', pressed: c.primarySoft, text: c.primaryText, border: 'transparent' };
+      return { background: 'transparent', hover: c.surfaceStrong, pressed: c.primarySoft, text: c.primaryText, border: 'transparent' };
     case 'danger':
-      return { background: c.dangerSoft, pressed: c.dangerSoft, text: c.danger, border: c.dangerSoft };
+      return { background: c.dangerSoft, hover: c.dangerSoft, pressed: c.dangerSoft, text: c.danger, border: c.danger };
     case 'driver':
       return {
         background: driverColors.surfaceStrong,
+        hover: driverColors.surfaceStrong,
         pressed: driverColors.surface,
         text: driverColors.text,
         border: driverColors.surfaceStrong,
@@ -44,8 +45,10 @@ function paletteFor(variant: Variant, c: Palette) {
 }
 
 /**
- * Botón de COPI. El principal (naranja) es la acción importante de cada pantalla; encoge al
- * pulsar y vibra un poco en el móvil. En el Modo conductor (`driver`) no hay efectos.
+ * Botón de COPI. El principal (naranja con texto casi negro, como una señal) es la acción
+ * importante de cada pantalla; encoge al pulsar, vibra un poco en el móvil y se aclara con el ratón
+ * encima en la web. Esquinas firmes (`radius.md`), no pastilla. En el Modo conductor (`driver`) no
+ * hay efectos.
  */
 function ButtonBase({ label, variant = 'primary', size = 'md', icon, loading = false, block = true, disabled, ...rest }: Props) {
   const { colors } = useTheme();
@@ -69,6 +72,7 @@ function ButtonBase({ label, variant = 'primary', size = 'md', icon, loading = f
         isDisabled && styles.disabled,
       ]}
       pressedStyle={{ backgroundColor: palette.pressed }}
+      hoveredStyle={quiet ? undefined : { backgroundColor: palette.hover }}
       {...rest}
     >
       {loading ? (
@@ -88,16 +92,16 @@ function ButtonBase({ label, variant = 'primary', size = 'md', icon, loading = f
 const styles = StyleSheet.create({
   base: {
     minHeight: 52,
-    borderRadius: radius.pill,
+    borderRadius: radius.md,
     borderWidth: 1,
     paddingHorizontal: spacing.lg,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  large: { minHeight: 60 },
+  large: { minHeight: 58 },
   inline: { alignSelf: 'flex-start' },
   content: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  disabled: { opacity: 0.4 },
+  disabled: { opacity: 0.38 },
 });
 
 export const Button = memo(ButtonBase);

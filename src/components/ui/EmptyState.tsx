@@ -17,19 +17,20 @@ type Props = {
   action?: ReactNode;
 };
 
-/** Bloque sin contenido: qué va aquí y qué hacer ahora. */
+/**
+ * Bloque sin contenido: qué va aquí y qué hacer ahora. Borde discontinuo, como una plaza de
+ * aparcamiento libre: se lee como «aquí irá algo», no como una tarjeta más.
+ */
 export function EmptyState({ icon, title, description, action, tint = 'primary' }: Props) {
   const { colors } = useTheme();
   const styles = useStyles(makeStyles);
   const accent = tint === 'primary' ? { solid: colors.primary, soft: colors.primarySoft } : colors.accents[tint];
   return (
     <View style={styles.wrapper}>
-      <View style={[styles.halo, { backgroundColor: accent.soft }]}>
-        <View style={[styles.icon, { borderColor: accent.solid }]}>
-          <Ionicons name={icon} size={32} color={accent.solid} />
-        </View>
+      <View style={[styles.icon, { backgroundColor: accent.soft }]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+        <Ionicons name={icon} size={28} color={accent.solid} />
       </View>
-      <AppText variant="title" style={styles.center}>
+      <AppText variant="heading" style={styles.center} accessibilityRole="header">
         {title}
       </AppText>
       <AppText color={colors.textSecondary} style={styles.center}>
@@ -48,27 +49,17 @@ const makeStyles = (c: Palette) =>
       paddingVertical: spacing.xl,
       paddingHorizontal: spacing.lg,
       borderRadius: radius.lg,
-      backgroundColor: c.surface,
-      borderWidth: 1,
-      borderColor: c.border,
+      borderWidth: 1.5,
+      borderStyle: 'dashed',
+      borderColor: c.borderStrong,
     },
-    halo: {
-      width: 104,
-      height: 104,
-      borderRadius: 52,
-      backgroundColor: c.primarySoft,
+    icon: {
+      width: 56,
+      height: 56,
+      borderRadius: radius.md,
       alignItems: 'center',
       justifyContent: 'center',
       marginBottom: spacing.sm,
-    },
-    icon: {
-      width: 68,
-      height: 68,
-      borderRadius: 34,
-      backgroundColor: c.surfaceRaised,
-      borderWidth: 1.5,
-      alignItems: 'center',
-      justifyContent: 'center',
     },
     center: { textAlign: 'center', maxWidth: 320 },
     action: { marginTop: spacing.md, alignSelf: 'stretch' },

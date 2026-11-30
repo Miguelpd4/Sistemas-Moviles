@@ -67,9 +67,9 @@ const styles = StyleSheet.create({
     minHeight: 48,
     paddingLeft: spacing.md,
     paddingRight: 6,
-    borderRadius: radius.pill,
+    borderRadius: radius.md,
     borderWidth: 1.5,
     alignSelf: 'flex-start',
   },
-  count: { paddingHorizontal: spacing.sm + 2, paddingVertical: 6, borderRadius: radius.pill },
+  count: { paddingHorizontal: spacing.sm + 2, paddingVertical: 6, borderRadius: radius.sm },
 });

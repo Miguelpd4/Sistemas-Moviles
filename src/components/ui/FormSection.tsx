@@ -15,7 +15,7 @@ type Props = {
 export function FormSection({ title, description, children }: Props) {
   const { colors } = useTheme();
   return (
-    <View style={[styles.section, { backgroundColor: colors.surface }]}>
+    <View style={[styles.section, { backgroundColor: colors.surface, borderColor: colors.border }]}>
       <View style={styles.head}>
         <AppText variant="heading" accessibilityRole="header">
           {title}
@@ -32,6 +32,6 @@ export function FormSection({ title, description, children }: Props) {
 }
 
 const styles = StyleSheet.create({
-  section: { gap: spacing.md, padding: spacing.md + 4, borderRadius: radius.lg },
+  section: { gap: spacing.md, padding: spacing.md + 4, borderRadius: radius.lg, borderWidth: 1 },
   head: { gap: 2 },
 });

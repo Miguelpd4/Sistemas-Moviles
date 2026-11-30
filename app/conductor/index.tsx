@@ -29,7 +29,7 @@ import { carModelTitle } from '@/lib/carCatalog';
 import { errorMessage } from '@/lib/errors';
 import { openLocationSettings } from '@/services/location/tracking';
 import { setJoinMode } from '@/services/supabase/sessions';
-import { ForceDarkTheme, driverColors, fonts, radius, spacing } from '@/theme';
+import { ForceDarkTheme, driverColors, fonts, layout, radius, spacing } from '@/theme';
 
 function useClock(): string {
   const format = () => new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
@@ -294,9 +294,10 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: driverColors.background },
   flex: { flex: 1 },
   loader: { marginTop: spacing.xxl },
-  content: { padding: spacing.lg - 4, gap: spacing.md, paddingBottom: spacing.xxl },
+  content: { width: '100%', maxWidth: layout.maxContent, alignSelf: 'center', padding: spacing.lg - 4, gap: spacing.md, paddingBottom: spacing.xxl },
   top: { alignItems: 'stretch', gap: 2 },
-  clock: { fontFamily: fonts.black, fontSize: 104, lineHeight: 110, letterSpacing: -4, textAlign: 'center' },
+  // La hora es una cifra: ancho fijo por dígito para que no baile al cambiar el minuto.
+  clock: { fontFamily: fonts.black, fontSize: 104, lineHeight: 110, letterSpacing: -4, textAlign: 'center', fontVariant: ['tabular-nums'] },
   carLine: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginTop: spacing.xs },
   panel: { backgroundColor: driverColors.surface, borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: spacing.xs },
   qr: { backgroundColor: driverColors.surface, borderRadius: radius.lg, paddingVertical: spacing.lg },

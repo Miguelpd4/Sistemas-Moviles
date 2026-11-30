@@ -3,7 +3,7 @@ import { useCallback, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { TripCard } from '@/components/historial/TripCard';
-import { AppText, EmptyState, Glow, Notice, Screen, ScreenHeader, SkeletonCards, StatTile } from '@/components/ui';
+import { AppText, EmptyState, Notice, Screen, ScreenHeader, SkeletonCards, StatTile } from '@/components/ui';
 import { useAuth } from '@/hooks/useAuth';
 import { useHistory } from '@/hooks/useHistory';
 import { formatDuration, formatEuros, formatKm } from '@/lib/format';
@@ -41,7 +41,6 @@ export default function HistorialScreen() {
 
       {totals && totals.trips > 0 ? (
         <View style={styles.hero} accessible accessibilityLabel={`${totals.trips} viajes, ${formatKm(totals.distanceM)} en total`}>
-          <Glow cy={0.9} />
           <AppText variant="hero" style={styles.big}>
             {totals.trips}
           </AppText>

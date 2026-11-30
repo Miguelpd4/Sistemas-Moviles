@@ -11,15 +11,19 @@ type Props = Omit<TextInputProps, 'style'> & {
   hint?: string | undefined;
 };
 
-/** Campo de texto con etiqueta, pista y error debajo. El borde se pone naranja al escribir. */
+/**
+ * Campo de texto con etiqueta, pista y error debajo. El borde (`control`, 3:1 con el fondo) se pone
+ * naranja al escribir y la etiqueta lo acompaña; con error, todo en rojo.
+ */
 function TextFieldBase({ label, error, hint, onFocus, onBlur, ...rest }: Props) {
   const { colors, scheme } = useTheme();
   const [focused, setFocused] = useState(false);
-  const borderColor = error !== undefined ? colors.danger : focused ? colors.primary : colors.border;
+  const borderColor = error !== undefined ? colors.danger : focused ? colors.primary : colors.control;
+  const labelColor = error !== undefined ? colors.danger : focused ? colors.primaryText : colors.textSecondary;
 
   return (
     <View style={styles.wrapper}>
-      <AppText variant="label" color={colors.textSecondary}>
+      <AppText variant="label" color={labelColor}>
         {label}
       </AppText>
       <TextInput
@@ -58,7 +62,7 @@ const styles = StyleSheet.create({
   wrapper: { gap: spacing.xs + 2 },
   input: {
     ...typography.bodyStrong,
-    borderRadius: radius.sm,
+    borderRadius: radius.md,
     borderWidth: 1.5,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm + 4,

@@ -38,7 +38,7 @@ function AvatarBase({ kind, value, size = 48, label }: Props) {
       accessibilityLabel={label}
       accessibilityRole={label !== undefined ? 'image' : undefined}
     >
-      <Ionicons name={avatar.icon} size={size * 0.55} color={darkColors.textOnPrimary} />
+      <Ionicons name={avatar.icon} size={size * 0.55} color={darkColors.onColor} />
     </View>
   );
 }

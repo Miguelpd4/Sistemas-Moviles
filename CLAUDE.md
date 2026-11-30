@@ -65,7 +65,7 @@ docs/                    # requisitos, diseño, actas de sprint
 
 ## Diseño
 
-- Estilo «Noche»: **tema oscuro por defecto** y claro o del sistema en Perfil → Apariencia (`src/theme/ThemeProvider.tsx`). Naranja como único color de acción.
+- Estilo «Noche · asfalto»: **tema oscuro por defecto** y claro o del sistema en Perfil → Apariencia (`src/theme/ThemeProvider.tsx`). Naranja como único color de acción, con texto casi negro encima (`textOnPrimary`). Reglas completas (bordes en vez de resplandores, marca vial `RoadMark`, radios, ancho máximo) en `docs/diseno/identidad-visual.md`.
 - Colores siempre desde el tema: `useTheme()` para valores sueltos y `useStyles(makeStyles)` para estilos que dependen del tema. Nunca colores fijos en los componentes.
 - Fuente Inter incluida en `assets/fonts` (títulos con Inter Display). Con fuentes propias el grosor lo da `fontFamily` (tokens `fonts` y `typography`), no `fontWeight`.
 - El coche es el protagonista: foto propia > foto del modelo (Wikipedia) > silueta de su color, y el código del coche se muestra como matrícula europea (`src/components/coche/`).

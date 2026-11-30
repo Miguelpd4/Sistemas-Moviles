@@ -32,8 +32,8 @@ export function Switch({ label, description, value, onChange, disabled = false }
           </AppText>
         ) : null}
       </View>
-      <View style={[styles.track, { backgroundColor: value ? colors.primary : colors.surfaceStrong }]}>
-        <View style={[styles.thumb, { backgroundColor: colors.textOnPrimary }, value && styles.thumbOn]} />
+      <View style={[styles.track, value ? { backgroundColor: colors.primary, borderColor: colors.primary } : { backgroundColor: colors.surfaceStrong, borderColor: colors.control }]}>
+        <View style={[styles.thumb, { backgroundColor: colors.onColor }, value && styles.thumbOn]} />
       </View>
     </Pressable>
   );
@@ -42,8 +42,8 @@ export function Switch({ label, description, value, onChange, disabled = false }
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 56 },
   text: { flex: 1, gap: 2 },
-  track: { width: 52, height: 32, borderRadius: radius.pill, padding: 3, justifyContent: 'center' },
-  thumb: { width: 26, height: 26, borderRadius: 13 },
+  track: { width: 52, height: 32, borderRadius: radius.pill, padding: 2, borderWidth: 1.5, justifyContent: 'center' },
+  thumb: { width: 25, height: 25, borderRadius: 13 },
   thumbOn: { alignSelf: 'flex-end' },
   disabled: { opacity: 0.5 },
 });

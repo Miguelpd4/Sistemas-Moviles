@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { StyleSheet, View } from 'react-native';
 
-import { AppText, Avatar, Glow } from '@/components/ui';
+import { AppText, Avatar } from '@/components/ui';
 import { useNowPlaying } from '@/hooks/useNowPlaying';
 import type { QueueRow } from '@/services/supabase/queue';
 import { radius, spacing, useStyles, useTheme, type Palette } from '@/theme';
@@ -40,7 +40,6 @@ export function NowPlayingCard({ item, addedBy, mystery = false, members, onErro
   if (item === null) {
     return (
       <View style={styles.card}>
-        <Glow cy={0.1} />
         <View style={styles.emptyIcon}>
           <Ionicons name="musical-notes" size={34} color={colors.primary} />
         </View>
@@ -56,7 +55,6 @@ export function NowPlayingCard({ item, addedBy, mystery = false, members, onErro
 
   return (
     <View style={styles.card}>
-      <Glow cy={0.35} />
       <View style={styles.top}>
         <AlbumArt url={item.album_art_url} size={112} radius={radius.md} />
         <View style={styles.info}>

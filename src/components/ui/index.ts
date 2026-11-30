@@ -26,4 +26,5 @@ export { Switch } from './Switch';
 export { TabIcon, type IconName } from './TabIcon';
 export { useTabBarOptions } from './tabBarOptions';
 export { TextField } from './TextField';
+export { RoadMark } from './RoadMark';
 export { Toast } from './Toast';

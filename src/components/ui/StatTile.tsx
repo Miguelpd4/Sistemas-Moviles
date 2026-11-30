@@ -50,6 +50,14 @@ const makeStyles = (c: Palette) =>
       borderWidth: 1,
       borderColor: c.border,
     },
-    value: { fontFamily: fonts.black, fontSize: 24, lineHeight: 29, letterSpacing: -0.8, color: c.text, marginTop: spacing.xs },
+    value: {
+      fontFamily: fonts.displayBold,
+      fontSize: 24,
+      lineHeight: 29,
+      letterSpacing: -0.5,
+      fontVariant: ['tabular-nums'],
+      color: c.text,
+      marginTop: spacing.xs,
+    },
     valueLg: { fontSize: 30, lineHeight: 35 },
   });
