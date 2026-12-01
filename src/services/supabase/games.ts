@@ -63,6 +63,12 @@ export async function startGenreQuiz(
   return data;
 }
 
+/** Solo el conductor: el fragmento ya suena; desde ahora hay 10 s para responder. */
+export async function songClipStarted(roundId: string): Promise<void> {
+  const { error } = await supabase.rpc('song_clip_started', { p_round_id: roundId });
+  if (error) throw toAppError(error, 'No se ha podido avisar de que suena el fragmento.');
+}
+
 /** Solo el conductor y con la ronda activa: qué canción poner y desde qué segundo. */
 export async function getSongClip(roundId: string): Promise<Json> {
   const { data, error } = await supabase.rpc('get_song_clip', { p_round_id: roundId });

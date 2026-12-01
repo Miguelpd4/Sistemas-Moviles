@@ -24,7 +24,7 @@ import { useSession } from '@/hooks/useSession';
 import { useTripMetrics } from '@/hooks/useTripMetrics';
 import { useTripRanking } from '@/hooks/useTripRanking';
 import { AppError, errorMessage } from '@/lib/errors';
-import { NEXT_SONG_DELAY_MS, SONG_QUIZ_SECONDS, nobodyGuessed, readSongQuizPayload, type SongQuizMode } from '@/lib/games/adivinaCancion';
+import { CLIP_SECONDS, NEXT_SONG_DELAY_MS, SONG_QUIZ_SECONDS, nobodyGuessed, readSongQuizPayload, type SongQuizMode } from '@/lib/games/adivinaCancion';
 import { buildQuizCandidates, genreById, type MusicGenre } from '@/lib/games/genres';
 import { BINGO_SECONDS, makeCards, readBingoAnswer, readBingoCards, readBingoResult } from '@/lib/games/bingo';
 import {
@@ -95,7 +95,6 @@ export default function JuegosScreen() {
     answeredBy,
     solution,
     usedQuestionIds,
-    usedQueueIds,
     usedTrivialIds,
     usedPlateChallenges,
     loading,
@@ -164,11 +163,12 @@ export default function JuegosScreen() {
     () => (guess ? guess.options : quiz ? quiz.options : trivia ? trivia.options : (probableOptions ?? [])),
     [guess, quiz, trivia, probableOptions],
   );
-  const totalSeconds = isGuessWho
-    ? GUESS_WHO_SECONDS
-    : isSongQuiz
-      ? SONG_QUIZ_SECONDS
-      : isTrivial
+  // Juegos musicales: se responde en los 10 s que suena el fragmento en el Modo conductor.
+  const isMusicGame = isGuessWho || isSongQuiz;
+  const clipStartedAt = quiz?.clipStartedAt ?? guess?.clipStartedAt ?? null;
+  const totalSeconds = isMusicGame
+    ? CLIP_SECONDS
+    : isTrivial
         ? TRIVIAL_SECONDS
         : isPlates
           ? PLATE_SECONDS
@@ -178,6 +178,8 @@ export default function JuegosScreen() {
   const endsAt = round?.ends_at ? new Date(round.ends_at).getTime() : null;
   const secondsLeft = endsAt ? Math.max(0, Math.ceil((endsAt - now) / 1000)) : 0;
   const active = round?.status === 'activa';
+  /** Ronda musical que aún no suena: no se puede responder todavía. */
+  const waitingClip = isMusicGame && active && clipStartedAt === null;
   const myOption = selected ?? (myAnswer && typeof myAnswer.answer === 'object' && myAnswer.answer !== null && !Array.isArray(myAnswer.answer)
     ? String((myAnswer.answer as { option?: unknown }).option ?? '')
     : null);
@@ -223,9 +225,17 @@ export default function JuegosScreen() {
     await createRound(sessionId, 'probable', { questionId: question.id, question: question.text, options: roundOptions }, null, PROBABLE_SECONDS);
   };
 
+  /** En los juegos musicales el fragmento suena en el móvil del conductor: tiene que estar en la sala. */
+  const requireDriver = () => {
+    if (session !== null && !online.has(session.hostId)) {
+      throw new AppError('El conductor tiene que tener abierto el Modo conductor: la canción suena en su móvil.');
+    }
+  };
+
   const startGuess = async () => {
-    const blocker = guessWhoBlocker({ nowPlayingId: queue.nowPlaying?.id ?? null, players: members.length, usedQueueIds });
+    const blocker = guessWhoBlocker({ players: members.length });
     if (blocker !== null) throw new AppError(GUESS_WHO_BLOCKER_MESSAGES[blocker]);
+    requireDriver();
     await startGuessWho(sessionId, GUESS_WHO_SECONDS);
   };
 
@@ -281,12 +291,9 @@ export default function JuegosScreen() {
 
   /** «Adivina la canción»: el fragmento suena en el Modo conductor, así que tiene que estar abierto. */
   const startQuiz = async (mode: SongQuizMode, genre: MusicGenre | null) => {
+    requireDriver();
     if (mode === 'genero') {
       if (genre === null) throw new AppError('Elige un género.');
-      // Con las del viaje ya lo comprueba el servidor (tiene que estar sonando algo).
-      if (session !== null && !online.has(session.hostId)) {
-        throw new AppError('El conductor tiene que tener abierto el Modo conductor: el fragmento suena en su móvil.');
-      }
       await startGenre(genre);
     } else await startSongQuiz(sessionId, SONG_QUIZ_SECONDS);
   };
@@ -430,8 +437,11 @@ export default function JuegosScreen() {
   }, [answers]);
   const quizRevealedId = isSongQuiz && round !== null && round.status === 'revelada' ? round.id : null;
   const autoNext = quizRevealedId !== null && round !== null && round.created_by === myId;
+  const quizNeverSounded = quizRevealedId !== null && clipStartedAt === null;
   useEffect(() => {
     if (!autoNext || quizRevealedId === null || autoNextRef.current === quizRevealedId) return;
+    // Si el fragmento no llegó a sonar (Modo conductor cerrado), no se sigue sola: se avisa.
+    if (quizNeverSounded) return;
     const timer = setTimeout(() => {
       if (!nobodyGuessed(answersRef.current)) return;
       autoNextRef.current = quizRevealedId;
@@ -440,7 +450,7 @@ export default function JuegosScreen() {
     return () => clearTimeout(timer);
     // next cambia en cada render; el temporizador solo depende de la ronda revelada.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [autoNext, quizRevealedId]);
+  }, [autoNext, quizRevealedId, quizNeverSounded]);
 
   const finish = async () => {
     if (round === null) return;
@@ -602,7 +612,7 @@ export default function JuegosScreen() {
           <View style={styles.question}>
             <View style={styles.questionTop}>
               <Badge label={quiz?.genreLabel ? `${info?.name ?? 'Juego'} · ${quiz.genreLabel}` : (info?.name ?? 'Juego')} tone="primary" />
-              {endsAt ? <Countdown secondsLeft={secondsLeft} totalSeconds={totalSeconds} /> : null}
+              {endsAt && !waitingClip ? <Countdown secondsLeft={secondsLeft} totalSeconds={totalSeconds} /> : null}
             </View>
             {guess ? <GuessWhoSong title={guess.title} artist={guess.artist} albumArtUrl={guess.albumArtUrl} /> : null}
             <AppText variant="display" accessibilityRole="header">
@@ -690,10 +700,19 @@ export default function JuegosScreen() {
             </View>
           ) : (
             <>
-              <OptionList options={options} selected={myOption} disabled={secondsLeft <= 0} onSelect={(id) => void vote(id)} />
+              {waitingClip ? (
+                <Notice tone="info" message="Preparando la canción en el Modo conductor… En cuanto suene tendréis 10 segundos." />
+              ) : isMusicGame ? (
+                <AppText variant="label" color={colors.primaryText} style={styles.center}>
+                  ¡Rápido! Cuanto antes aciertes, más puntos: de 100 a 50.
+                </AppText>
+              ) : null}
+              <OptionList options={options} selected={myOption} disabled={secondsLeft <= 0 || waitingClip} onSelect={(id) => void vote(id)} />
               <AppText variant="caption" color={colors.textTertiary} style={styles.center}>
                 {myOption
-                  ? 'Puedes cambiar tu voto mientras quede tiempo.'
+                  ? isMusicGame
+                    ? 'Si cambias de respuesta, cuenta el tiempo del último cambio.'
+                    : 'Puedes cambiar tu voto mientras quede tiempo.'
                   : quiz
                     ? 'Toca la canción que creas. Nadie verá las respuestas hasta el final.'
                     : trivia
@@ -784,7 +803,9 @@ export default function JuegosScreen() {
               {myResult}
             </AppText>
           </View>
-          {isSongQuiz && nobodyGuessed(answers) ? (
+          {isMusicGame && !active && clipStartedAt === null ? (
+            <Notice message="La canción no llegó a sonar: el conductor tiene que tener abierto el Modo conductor." />
+          ) : isSongQuiz && nobodyGuessed(answers) ? (
             <Notice
               tone="info"
               message={

@@ -67,6 +67,9 @@ select ok((select public.get_song_clip((select id from ronda where n = 1)) ->> '
 select ok((select (public.get_song_clip((select id from ronda where n = 1)) ->> 'positionMs')::int between 30000 and 185000),
   'el segundo de inicio está entre 0:30 y 15 s antes del final');
 
+-- El fragmento ya suena en el Modo conductor (desde 20261201130000_musicales_10s.sql se responde solo con él sonando).
+select public.song_clip_started((select id from ronda where n = 1));
+
 -- 9-11 · Bea acierta, Carlos falla; sin contar al conductor ya han respondido todos y Bea revela
 reset role;
 insert into solucion select 1, solution ->> 'option', solution ->> 'trackId' from public.game_round_secrets;

@@ -100,7 +100,7 @@ function DriverMode() {
     if (!ownsPlayer) pauseMusic();
   }, [ownsPlayer, pauseMusic]);
   // «Adivina la canción» (#21): mientras suena el fragmento, la cola espera.
-  const quiz = useSongQuizHost(youtube, playerEnabled);
+  const quiz = useSongQuizHost(youtube, playerEnabled, queue.nowPlaying?.id ?? null);
   const player = useHostPlayer(queue, youtube, playerEnabled && !quiz.playing);
 
   // Al abrir la hoja del precio, se rellena con el propuesto (ajuste durante el render, como
@@ -172,7 +172,11 @@ function DriverMode() {
         ) : null}
 
         <NowPlayingLine item={queue.nowPlaying} upcoming={queue.upcoming.length} />
-        {quiz.playing ? <Notice tone="info" message="Adivina la canción: suena un fragmento de 10 s y luego vuelve la cola." /> : null}
+        {quiz.clip ? (
+          <Notice tone="info" message="Juego musical: suena un fragmento de 10 s. Los pasajeros tienen esos 10 s para responder." />
+        ) : quiz.playing ? (
+          <Notice tone="info" message="Juego musical en marcha: la música está en pausa y vuelve sola al terminar la partida." />
+        ) : null}
         {quiz.error ? <Notice message={quiz.error} /> : null}
 
         {!running ? (
