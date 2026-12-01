@@ -1,7 +1,7 @@
 import { useKeepAwake } from 'expo-keep-awake';
 import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -12,11 +12,13 @@ import { JoinQr } from '@/components/conductor/JoinQr';
 import { MusicPlayer } from '@/components/conductor/MusicPlayer';
 import { NowPlayingLine } from '@/components/conductor/NowPlayingLine';
 import { StopBanner } from '@/components/conductor/StopBanner';
+import { TalkButton } from '@/components/conductor/TalkButton';
 import { TripButton } from '@/components/conductor/TripButton';
 import { PendingList } from '@/components/sala/PendingList';
 import { AppText, Button, Notice, Sheet, Switch, TextField } from '@/components/ui';
 import { SessionProvider } from '@/context/SessionProvider';
 import { useCurrentTrip } from '@/hooks/useCurrentTrip';
+import { useDriverRoute } from '@/hooks/useDriverRoute';
 import { useHostPlayer } from '@/hooks/useHostPlayer';
 import { usePlayerOwnership } from '@/hooks/usePlayerOwnership';
 import { useQueue } from '@/hooks/useQueue';
@@ -24,6 +26,7 @@ import { useSession } from '@/hooks/useSession';
 import { useSongQuizHost } from '@/hooks/useSongQuizHost';
 import { useTripControls } from '@/hooks/useTripControls';
 import { useTripMetrics } from '@/hooks/useTripMetrics';
+import { useVoiceCommands } from '@/hooks/useVoiceCommands';
 import { useYouTubeController } from '@/hooks/useYouTubeController';
 import { carModelTitle } from '@/lib/carCatalog';
 import { errorMessage } from '@/lib/errors';
@@ -113,6 +116,22 @@ function DriverMode() {
   }
 
   const passengers = members.filter((member) => member.role !== 'conductor');
+  // Ruta hasta el destino (una vez para la llegada y para «Hablar»).
+  const carLat = metrics?.last_lat ?? null;
+  const carLon = metrics?.last_lon ?? null;
+  const car = useMemo(() => (carLat !== null && carLon !== null ? { lat: carLat, lon: carLon } : null), [carLat, carLon]);
+  const route = useDriverRoute(session?.destination ?? null, car);
+  // Botón «Hablar» (#37).
+  const passengerNames = useMemo(() => passengers.map((member) => member.display_name), [passengers]);
+  const voice = useVoiceCommands({
+    player: youtube,
+    nowPlaying: queue.nowPlaying,
+    musicGame: quiz.playing,
+    destination: session?.destination ?? null,
+    route,
+    passengers: passengerNames,
+    clock,
+  });
   const connected = passengers.filter((member) => online.has(member.user_id)).length;
   const model = session ? carModelTitle(session.car.make, session.car.model, session.car.version) : null;
 
@@ -157,10 +176,9 @@ function DriverMode() {
 
         {status === 'sin_conexion' ? <Notice tone="info" message="Reconectando con la sala…" /> : null}
 
-        <DriverEta
-          destination={session.destination}
-          car={metrics?.last_lat != null && metrics.last_lon != null ? { lat: metrics.last_lat, lon: metrics.last_lon } : null}
-        />
+        <DriverEta destination={session.destination} route={route} />
+
+        {isHost ? <TalkButton voice={voice} /> : null}
 
         <DriverStats distanceM={metrics?.distance_m ?? 0} startedAt={session.startedAt} passengers={passengers.length} connected={connected} />
 

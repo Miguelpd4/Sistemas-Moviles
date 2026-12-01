@@ -1,21 +1,18 @@
 import { StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/ui';
-import { useRouteOrigin } from '@/hooks/useRouteOrigin';
-import { useTripRoute } from '@/hooks/useTripRoute';
+import type { DriverRoute } from '@/hooks/useDriverRoute';
 import { formatDuration, formatKm } from '@/lib/format';
-import type { LatLon } from '@/lib/route';
 import type { Destination } from '@/services/supabase/sessions';
 import { driverColors, fonts, radius, spacing } from '@/theme';
 
 import { DriverWeather } from './DriverWeather';
 
-type Props = { destination: Destination | null; car: LatLon | null };
+type Props = { destination: Destination | null; route: DriverRoute };
 
 /** Hora de llegada en el Modo conductor (#29): grande, desde la ubicación del móvil y sin nada que tocar, con el tiempo al llegar (#83). */
-export function DriverEta({ destination, car }: Props) {
-  const { here, error: locationError } = useRouteOrigin(car, destination !== null);
-  const { remainingM, remainingS, arrival, arrivalAt } = useTripRoute(here, destination);
+export function DriverEta({ destination, route }: Props) {
+  const { here, locationError, remainingM, remainingS, arrival, arrivalAt } = route;
   if (!destination) return null;
   const ready = arrival !== null && remainingM !== null && remainingS !== null;
   return (
