@@ -1,4 +1,4 @@
-import { DEFAULT_CLIP_MS, readSongClip, readSongQuizPayload, resumePlan } from '../adivinaCancion';
+import { DEFAULT_CLIP_MS, nobodyGuessed, readClipStartedAt, readSongClip, readSongQuizPayload, resumePlan, speedPoints } from '../adivinaCancion';
 
 describe('readSongQuizPayload', () => {
   it('lee las opciones y la duración del fragmento', () => {
@@ -16,11 +16,23 @@ describe('readSongQuizPayload', () => {
         { id: 'q2', label: 'Canción 2', detail: undefined },
       ],
       clipSeconds: 10,
+      mode: 'viaje',
+      genre: null,
+      genreLabel: null,
+      clipStartedAt: null,
+    });
+  });
+  it('lee el modo por género', () => {
+    expect(readSongQuizPayload({ options: [], clipSeconds: 10, mode: 'genero', genre: 'reggaeton', genreLabel: 'Reggaetón' })).toMatchObject({
+      mode: 'genero',
+      genre: 'reggaeton',
+      genreLabel: 'Reggaetón',
     });
   });
   it('descarta opciones mal formadas y usa 10 s por defecto', () => {
-    expect(readSongQuizPayload({ options: [{ id: 'q1' }, 7, { id: '', label: 'x' }] })).toEqual({ options: [], clipSeconds: 10 });
-    expect(readSongQuizPayload(null)).toEqual({ options: [], clipSeconds: 10 });
+    const empty = { options: [], clipSeconds: 10, mode: 'viaje', genre: null, genreLabel: null, clipStartedAt: null };
+    expect(readSongQuizPayload({ options: [{ id: 'q1' }, 7, { id: '', label: 'x' }] })).toEqual(empty);
+    expect(readSongQuizPayload(null)).toEqual(empty);
   });
 });
 
@@ -47,5 +59,33 @@ describe('resumePlan', () => {
     expect(resumePlan(null)).toEqual({ kind: 'pause' });
     expect(resumePlan({ trackId: null, progressMs: 0, isPlaying: false })).toEqual({ kind: 'pause' });
     expect(resumePlan({ trackId: 't1', progressMs: 5000, isPlaying: false })).toEqual({ kind: 'pause' });
+  });
+});
+
+describe('nobodyGuessed', () => {
+  it('pasa sola a la siguiente si nadie ha puntuado', () => {
+    expect(nobodyGuessed([])).toBe(true);
+    expect(nobodyGuessed([{ points: 0 }, { points: 0 }])).toBe(true);
+    expect(nobodyGuessed([{ points: 0 }, { points: 100 }])).toBe(false);
+  });
+});
+
+describe('fragmento de 10 s', () => {
+  const T0 = Date.UTC(2026, 11, 1, 12, 0, 0);
+
+  it('lee cuándo empezó a sonar', () => {
+    expect(readClipStartedAt({ clipStartedAt: new Date(T0).toISOString() })).toBe(T0);
+    expect(readClipStartedAt({})).toBeNull();
+    expect(readClipStartedAt({ clipStartedAt: 'ayer' })).toBeNull();
+  });
+
+  it('quien acierta antes suma más: de 100 a 50', () => {
+    expect(speedPoints(T0, T0)).toBe(100);
+    expect(speedPoints(T0 + 2000, T0)).toBe(90);
+    expect(speedPoints(T0 + 8000, T0)).toBe(60);
+    expect(speedPoints(T0 + 10_000, T0)).toBe(50);
+    expect(speedPoints(T0 + 30_000, T0)).toBe(50);
+    expect(speedPoints(T0 - 500, T0)).toBe(100);
+    expect(speedPoints(T0 + 1000, T0)).toBeGreaterThan(speedPoints(T0 + 3000, T0));
   });
 });

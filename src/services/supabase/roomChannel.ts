@@ -1,7 +1,7 @@
 import type { RealtimeChannel, RealtimePostgresChangesPayload } from '@supabase/supabase-js';
 
 import { createEmitter, type Emitter } from '@/lib/emitter';
-import type { GameRoundRow, MusicQueueRow, QueueVoteRow, TripMetricsRow } from '@/types/database';
+import type { GameLobbyRow, GameRoundRow, MusicQueueRow, QueueVoteRow, TripMetricsRow } from '@/types/database';
 import type { BroadcastEvent, BroadcastEvents, SessionMember } from '@/types/session';
 
 import { supabase } from './client';
@@ -28,6 +28,8 @@ export type RoomEvents = BroadcastEvents & {
   vote: Change<QueueVoteRow>;
   metrics: Partial<TripMetricsRow>;
   round: Change<GameRoundRow>;
+  /** Salas de juego (antes de empezar y mientras se juega). */
+  lobby: Change<GameLobbyRow>;
   presence: ReadonlySet<string>;
   status: RoomStatus;
 };
@@ -100,6 +102,9 @@ function createRoom(sessionId: string, identity: RoomIdentity): Room {
     )
     .on('postgres_changes', { event: '*', schema: 'public', table: 'game_rounds', filter: bySession }, (payload) =>
       emitter.emit('round', toChange<GameRoundRow>(payload)),
+    )
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'game_lobbies', filter: bySession }, (payload) =>
+      emitter.emit('lobby', toChange<GameLobbyRow>(payload)),
     )
     .on('presence', { event: 'sync' }, () => {
       room.online = new Set(Object.keys(channel.presenceState()));

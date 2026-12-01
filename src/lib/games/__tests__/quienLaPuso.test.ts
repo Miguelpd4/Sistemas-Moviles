@@ -21,13 +21,14 @@ describe('readGuessWhoPayload', () => {
         { id: 'u1', label: 'Ana', avatarKind: 'preset', avatarValue: 'avatar-01' },
         { id: 'u2', label: 'Bea', avatarKind: undefined, avatarValue: undefined },
       ],
+      clipStartedAt: null,
     });
   });
   it('descarta opciones mal formadas y aguanta un payload vacío', () => {
     expect(readGuessWhoPayload({ options: [{ id: 'u1' }, 'x', null, { id: 'u2', label: 'Bea' }] }).options).toEqual([
       { id: 'u2', label: 'Bea', avatarKind: undefined, avatarValue: undefined },
     ]);
-    expect(readGuessWhoPayload(null)).toEqual({ queueId: null, title: '', artist: '', albumArtUrl: null, options: [] });
+    expect(readGuessWhoPayload(null)).toEqual({ queueId: null, title: '', artist: '', albumArtUrl: null, options: [], clipStartedAt: null });
     expect(readGuessWhoPayload([1, 2]).options).toEqual([]);
   });
 });
@@ -44,17 +45,11 @@ describe('readSolutionOption', () => {
 });
 
 describe('guessWhoBlocker', () => {
-  it('se puede con canción sonando, 3 personas y canción nueva', () => {
-    expect(guessWhoBlocker({ nowPlayingId: 'q1', players: 3, usedQueueIds: ['q0'] })).toBeNull();
+  it('con 3 personas se puede (la canción la elige el servidor)', () => {
+    expect(guessWhoBlocker({ players: 3 })).toBeNull();
   });
-  it('sin canción sonando', () => {
-    expect(guessWhoBlocker({ nowPlayingId: null, players: 4, usedQueueIds: [] })).toBe('nothing_playing');
-  });
-  it('con menos de 3 personas (antes que lo demás)', () => {
-    expect(guessWhoBlocker({ nowPlayingId: null, players: 2, usedQueueIds: [] })).toBe('not_enough_players');
-  });
-  it('con una canción ya jugada', () => {
-    expect(guessWhoBlocker({ nowPlayingId: 'q1', players: 3, usedQueueIds: new Set(['q1']) })).toBe('song_already_used');
+  it('con menos de 3 personas no', () => {
+    expect(guessWhoBlocker({ players: 2 })).toBe('not_enough_players');
   });
 });
 

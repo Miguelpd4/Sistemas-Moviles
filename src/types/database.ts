@@ -473,6 +473,8 @@ export type Database = {
           ends_at: string | null;
           /** #33 · Cuándo se reveló (y puntuó); null si se cerró a medias. */
           revealed_at: string | null;
+          /** La sala de juego de la ronda (null en los juegos sin sala: DJ y Kilómetro de oro). */
+          lobby_id: string | null;
         };
         Insert: {
           id?: string;
@@ -531,6 +533,39 @@ export type Database = {
           user_id?: string;
           answer?: Json;
           points?: number;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      game_lobbies: {
+        Row: {
+          id: string;
+          session_id: string;
+          game: string;
+          options: Json;
+          players: string[];
+          created_by: string;
+          status: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          session_id: string;
+          game: string;
+          options?: Json;
+          players?: string[];
+          created_by: string;
+          status?: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          session_id?: string;
+          game?: string;
+          options?: Json;
+          players?: string[];
+          created_by?: string;
+          status?: string;
           created_at?: string;
         };
         Relationships: [];
@@ -618,6 +653,16 @@ export type Database = {
       start_arrival: { Args: { p_session_id: string; p_eta: string }; Returns: string };
       bet_arrival: { Args: { p_round_id: string; p_at: string }; Returns: undefined };
       leave_round: { Args: { p_round_id: string }; Returns: undefined };
+      song_clip_started: { Args: { p_round_id: string }; Returns: undefined };
+      open_lobby: { Args: { p_session_id: string; p_game: string; p_options?: Json }; Returns: string };
+      join_lobby: { Args: { p_lobby_id: string }; Returns: undefined };
+      leave_lobby: { Args: { p_lobby_id: string }; Returns: undefined };
+      start_lobby: { Args: { p_lobby_id: string }; Returns: undefined };
+      close_lobby: { Args: { p_lobby_id: string }; Returns: undefined };
+      start_genre_quiz: {
+        Args: { p_session_id: string; p_genre: string; p_genre_label: string; p_tracks: Json; p_seconds?: number };
+        Returns: string;
+      };
       rejoin_round: { Args: { p_round_id: string }; Returns: undefined };
       start_demo_trip: {
         Args: { p_session_id: string; p_fuel_price: number; p_lat: number; p_lon: number };
@@ -640,4 +685,5 @@ export type ExpenseRow = Tables<'expenses'>;
 export type PaymentRow = Tables<'payments'>;
 export type TripMetricsRow = Tables<'trip_metrics'>;
 export type GameRoundRow = Tables<'game_rounds'>;
+export type GameLobbyRow = Tables<'game_lobbies'>;
 export type GameAnswerRow = Tables<'game_answers'>;

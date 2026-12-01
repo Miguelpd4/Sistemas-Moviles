@@ -1,4 +1,4 @@
-import { decideInvite, invitePath, inviteTab, roundFinished, type RoundChange } from '../gameInvites';
+import { decideInvite, decideLobbyInvite, invitePath, inviteTab, lobbyFinished, roundFinished, type RoundChange } from '../gameInvites';
 
 const insert = (over: Partial<RoundChange['new']> = {}): RoundChange => ({
   eventType: 'INSERT',
@@ -10,7 +10,7 @@ const ctx = { myId: 'ana', seen: new Set<string>(), viewing: 'musica' };
 describe('decideInvite', () => {
   it('avisa a los demás cuando alguien empieza una partida', () => {
     expect(decideInvite(insert(), ctx)).toEqual({
-      invite: { roundId: 'r1', game: 'trivial', creatorId: 'carlos', tab: 'juegos' },
+      invite: { roundId: 'r1', game: 'trivial', creatorId: 'carlos', tab: 'juegos', lobby: false },
       markSeen: 'r1',
     });
   });
@@ -53,5 +53,32 @@ describe('navegación y fin de la ronda', () => {
     expect(roundFinished({ eventType: 'UPDATE', new: { id: 'r1', status: 'activa' } }, 'r1')).toBe(false);
     expect(roundFinished({ eventType: 'UPDATE', new: { id: 'r2', status: 'cerrada' } }, 'r1')).toBe(false);
     expect(roundFinished({ eventType: 'DELETE', new: {}, old: { id: 'r1' } }, 'r1')).toBe(true);
+  });
+});
+
+describe('salas de juego', () => {
+  const lobbyInsert = (over: Partial<RoundChange['new']> = {}): RoundChange => ({
+    eventType: 'INSERT',
+    new: { id: 'l1', game: 'bingo', status: 'abierta', created_by: 'carlos', ...over },
+  });
+
+  it('avisa de la sala nueva, no de las rondas que salen de ella', () => {
+    expect(decideLobbyInvite(lobbyInsert(), ctx)).toEqual({
+      invite: { roundId: 'l1', game: 'bingo', creatorId: 'carlos', tab: 'juegos', lobby: true },
+      markSeen: 'l1',
+    });
+    expect(decideInvite(insert({ lobby_id: 'l1' }), ctx)).toEqual({ invite: null, markSeen: 'r1' });
+  });
+
+  it('no avisa a quien la abre ni a quien ya está en Juegos', () => {
+    expect(decideLobbyInvite(lobbyInsert({ created_by: 'ana' }), ctx).invite).toBeNull();
+    expect(decideLobbyInvite(lobbyInsert(), { ...ctx, viewing: 'juegos' }).invite).toBeNull();
+    expect(decideLobbyInvite({ ...lobbyInsert(), eventType: 'UPDATE' }, ctx)).toEqual({ invite: null, markSeen: null });
+  });
+
+  it('el aviso sigue mientras se juega y se va al cerrar la sala', () => {
+    expect(lobbyFinished({ eventType: 'UPDATE', new: { id: 'l1', status: 'jugando' } }, 'l1')).toBe(false);
+    expect(lobbyFinished({ eventType: 'UPDATE', new: { id: 'l1', status: 'cerrada' } }, 'l1')).toBe(true);
+    expect(lobbyFinished({ eventType: 'DELETE', new: {}, old: { id: 'l1' } }, 'l1')).toBe(true);
   });
 });

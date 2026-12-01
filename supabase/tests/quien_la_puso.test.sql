@@ -39,6 +39,10 @@ update public.music_queue set status = 'sonando', started_at = now() where track
 -- 1-3 · Carlos empieza la ronda: tres opciones y la solución no va en el payload
 select pg_temp.como('33333333-3333-3333-3333-333333333333');
 insert into ronda select public.start_guess_who((select id from viaje));
+-- El fragmento ya suena en el Modo conductor (desde 20261201130000_musicales_10s.sql se responde solo con él sonando).
+select pg_temp.como('11111111-1111-1111-1111-111111111111', false);
+select public.song_clip_started((select id from ronda));
+select pg_temp.como('33333333-3333-3333-3333-333333333333');
 select isnt((select id from ronda), null, 'Carlos empieza una ronda con la canción que suena');
 select is((select jsonb_array_length(payload -> 'options') from public.game_rounds where id = (select id from ronda)), 3,
   'las opciones son los tres del coche');
@@ -76,18 +80,22 @@ select is((select points from public.game_answers where round_id = (select id fr
 select is((select solution ->> 'option' from public.game_round_secrets where round_id = (select id from ronda)),
   '22222222-2222-2222-2222-222222222222', 'revelada, la solución es Bea');
 
--- 12 · La misma canción no vale dos veces
+-- 12 · La misma canción no vale dos veces: con la única del viaje ya jugada no quedan más
 select pg_temp.como('33333333-3333-3333-3333-333333333333');
 select public.close_round((select id from ronda));
 select throws_ok($$ select public.start_guess_who((select id from viaje)) $$,
-  'P0001', 'SONG_ALREADY_USED', 'no se repite la misma canción');
+  'P0001', 'NO_SONGS_LEFT', 'no se repite la misma canción');
 
--- 13 · Sin canción sonando no hay ronda
-select pg_temp.como('11111111-1111-1111-1111-111111111111', false);
+-- 13 · Con la música en pausa, vale cualquier canción del viaje que no haya salido (aunque ya sonara)
+reset role;
 update public.music_queue set status = 'reproducida', ended_at = now() where track_id = 't1';
-select pg_temp.como('33333333-3333-3333-3333-333333333333');
-select throws_ok($$ select public.start_guess_who((select id from viaje)) $$,
-  'P0001', 'NOTHING_PLAYING', 'sin canción sonando da NOTHING_PLAYING');
+insert into public.music_queue (session_id, track_id, title, artist, duration_ms, added_by, status)
+  select id, 't2', 'Canción 2', 'Artista', 180000, '33333333-3333-3333-3333-333333333333', 'reproducida' from viaje;
+delete from ronda;
+select pg_temp.como('22222222-2222-2222-2222-222222222222');
+insert into ronda select public.start_guess_who((select id from viaje));
+select is((select payload ->> 'title' from public.game_rounds where id = (select id from ronda)),
+  'Canción 2', 'sin nada sonando, sale otra canción del viaje que no ha salido');
 
 -- 14 · Alguien de fuera no puede empezarla
 select pg_temp.como('44444444-4444-4444-4444-444444444444');

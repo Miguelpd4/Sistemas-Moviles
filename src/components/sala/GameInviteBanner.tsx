@@ -11,6 +11,8 @@ type Props = {
   creatorName: string;
   /** Los turnos de DJ se juegan en Música; el resto, en Juegos. */
   tab: 'juegos' | 'musica';
+  /** Es una sala de juego nueva (aún no ha empezado): se entra a unirse. */
+  lobby?: boolean;
   onEnter: () => void;
   onDismiss: () => void;
 };
@@ -19,7 +21,7 @@ type Props = {
  * Aviso de partida nueva, arriba de cualquier pestaña de la sala. No desaparece solo: se va al
  * entrar al juego, al cerrarlo o cuando termina la ronda.
  */
-function GameInviteBannerBase({ gameName, creatorName, tab, onEnter, onDismiss }: Props) {
+function GameInviteBannerBase({ gameName, creatorName, tab, lobby = false, onEnter, onDismiss }: Props) {
   const { colors, elevation } = useTheme();
   const insets = useSafeAreaInsets();
   return (
@@ -34,16 +36,16 @@ function GameInviteBannerBase({ gameName, creatorName, tab, onEnter, onDismiss }
             <Ionicons name={tab === 'musica' ? 'musical-notes' : 'game-controller'} size={24} color={colors.primary} />
           </View>
           <View style={styles.text}>
-            <AppText variant="heading">¡Hay una nueva partida!</AppText>
+            <AppText variant="heading">{lobby ? '¡Nueva sala de juego!' : '¡Hay una nueva partida!'}</AppText>
             <AppText color={colors.textSecondary}>
-              {creatorName} ha iniciado {gameName}.
+              {lobby ? `${creatorName} ha abierto una sala de ${gameName}. Únete si quieres jugar.` : `${creatorName} ha iniciado ${gameName}.`}
             </AppText>
           </View>
           <Pressable accessibilityRole="button" accessibilityLabel="Cerrar el aviso" onPress={onDismiss} hitSlop={12}>
             <Ionicons name="close" size={22} color={colors.textSecondary} />
           </Pressable>
         </View>
-        <Button label={tab === 'musica' ? 'Ir a Música' : 'Entrar al juego'} icon="play" onPress={onEnter} />
+        <Button label={tab === 'musica' ? 'Ir a Música' : lobby ? 'Ver la sala' : 'Entrar al juego'} icon="play" onPress={onEnter} />
       </View>
     </View>
   );
