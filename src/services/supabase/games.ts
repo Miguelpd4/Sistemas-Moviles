@@ -42,6 +42,27 @@ export async function startSongQuiz(sessionId: string, seconds: number): Promise
   return data;
 }
 
+/**
+ * «Adivina la canción» por género: el servidor elige la buena entre `tracks` (canciones de YouTube
+ * de ese género), sin repetir las del viaje, y el segundo del fragmento.
+ */
+export async function startGenreQuiz(
+  sessionId: string,
+  genre: { id: string; label: string },
+  tracks: readonly { trackId: string; title: string; artist: string; durationMs: number }[],
+  seconds: number,
+): Promise<string> {
+  const { data, error } = await supabase.rpc('start_genre_quiz', {
+    p_session_id: sessionId,
+    p_genre: genre.id,
+    p_genre_label: genre.label,
+    p_tracks: tracks.map((track) => ({ ...track })),
+    p_seconds: seconds,
+  });
+  if (error) throw toAppError(error, 'No se ha podido empezar el juego.');
+  return data;
+}
+
 /** Solo el conductor y con la ronda activa: qué canción poner y desde qué segundo. */
 export async function getSongClip(roundId: string): Promise<Json> {
   const { data, error } = await supabase.rpc('get_song_clip', { p_round_id: roundId });

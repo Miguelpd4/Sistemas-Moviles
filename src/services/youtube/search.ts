@@ -15,7 +15,7 @@ type SearchResponse = { videos?: RawYouTubeVideo[]; error?: string; code?: strin
  * solo está en Supabase: nadie inicia sesión en Google y sirve para cualquier usuario de COPI.
  * Devuelve el audio oficial primero y solo lo que se puede reproducir dentro de la app.
  */
-export async function searchYouTube(query: string): Promise<YouTubeTrack[]> {
+export async function searchYouTube(query: string, limit = MAX_RESULTS): Promise<YouTubeTrack[]> {
   const q = query.trim();
   if (q.length < 2) return [];
   const { data, error } = await supabase.functions.invoke<SearchResponse>('youtube-search', { body: { q } });
@@ -28,5 +28,5 @@ export async function searchYouTube(query: string): Promise<YouTubeTrack[]> {
     throw toAppError(error, 'No se ha podido buscar en YouTube. Vuelve a intentarlo.');
   }
   if (!data || !Array.isArray(data.videos)) throw new AppError(data?.error ?? 'Respuesta inesperada del buscador.');
-  return toMusicTracks(data.videos).slice(0, MAX_RESULTS);
+  return toMusicTracks(data.videos).slice(0, limit);
 }

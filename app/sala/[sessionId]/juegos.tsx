@@ -11,6 +11,7 @@ import { GuessWhoSong } from '@/components/juegos/GuessWhoSong';
 import { PlateEntry, PlateFinders, PlateRanking, type PlateRow } from '@/components/juegos/PlateHunt';
 import { OptionList, type GameOption } from '@/components/juegos/OptionList';
 import { ResultsBars } from '@/components/juegos/ResultsBars';
+import { SongQuizSetup } from '@/components/juegos/SongQuizSetup';
 import { TripRanking } from '@/components/juegos/TripRanking';
 import { AppText, Avatar, Badge, Button, Notice, Screen, ScreenHeader } from '@/components/ui';
 import { gameInfo } from '@/games/registry';
@@ -23,7 +24,8 @@ import { useSession } from '@/hooks/useSession';
 import { useTripMetrics } from '@/hooks/useTripMetrics';
 import { useTripRanking } from '@/hooks/useTripRanking';
 import { AppError, errorMessage } from '@/lib/errors';
-import { SONG_QUIZ_SECONDS, readSongQuizPayload } from '@/lib/games/adivinaCancion';
+import { NEXT_SONG_DELAY_MS, SONG_QUIZ_SECONDS, nobodyGuessed, readSongQuizPayload, type SongQuizMode } from '@/lib/games/adivinaCancion';
+import { buildQuizCandidates, genreById, type MusicGenre } from '@/lib/games/genres';
 import { BINGO_SECONDS, makeCards, readBingoAnswer, readBingoCards, readBingoResult } from '@/lib/games/bingo';
 import {
   PLATE_SECONDS,
@@ -49,6 +51,7 @@ import { tally } from '@/lib/games/tally';
 import { TRIVIAL_SECONDS, buildTrivia, readTrivialPayload, readTrivialSolution } from '@/lib/games/trivial';
 import { formatKm } from '@/lib/format';
 import { fetchNearbyPlaces } from '@/services/games/wikipedia';
+import { searchYouTube } from '@/services/youtube/search';
 import { getMyPosition } from '@/services/location/watch';
 import { vibrate } from '@/services/device/feedback';
 import {
@@ -59,6 +62,7 @@ import {
   rejoinRound,
   revealRound,
   startGuessWho,
+  startGenreQuiz,
   startSongQuiz,
   submitAnswer,
   submitPlate,
@@ -83,7 +87,7 @@ function readPayload(payload: Json | undefined): ProbablePayload {
 export default function JuegosScreen() {
   const { colors } = useTheme();
   const styles = useStyles(makeStyles);
-  const { sessionId, members, myId, isAdmin, isHost, send } = useSession();
+  const { sessionId, session, members, myId, isAdmin, isHost, online, send } = useSession();
   const {
     round: currentRound,
     answers,
@@ -105,6 +109,12 @@ export default function JuegosScreen() {
   const [dismissedId, setDismissedId] = useState<string | null>(null);
   const round = currentRound !== null && currentRound.status !== 'activa' && currentRound.id === dismissedId ? null : currentRound;
   const [exitBusy, setExitBusy] = useState(false);
+  // «Adivina la canción»: primero se elige con qué canciones (las del viaje o famosas de un género).
+  const [quizSetup, setQuizSetup] = useState(false);
+  // Canciones de YouTube ya buscadas por género (cada búsqueda nueva gasta cupo de YouTube).
+  const genrePoolRef = useRef(new Map<string, { tracks: Awaited<ReturnType<typeof searchYouTube>>; queries: Set<string> }>());
+  const autoNextRef = useRef<string | null>(null);
+  const answersRef = useRef<readonly { points: number }[]>([]);
   // Aviso cuando quien empezó el juego lo termina a medias.
   const [endedNotice, setEndedNotice] = useState<string | null>(null);
   const closingRef = useRef<string | null>(null);
@@ -247,17 +257,70 @@ export default function JuegosScreen() {
     await createRound(sessionId, 'matriculas', { challenge: pickChallenge(Math.random, usedPlateChallenges) }, null, PLATE_SECONDS);
   };
 
+  /** Canciones famosas de un género: se buscan en YouTube (sin repetir búsquedas) y el servidor elige la buena. */
+  const startGenre = async (genre: MusicGenre) => {
+    const pool = genrePoolRef.current.get(genre.id) ?? { tracks: [], queries: new Set<string>() };
+    genrePoolRef.current.set(genre.id, pool);
+    // Cada ronda añade una búsqueda nueva del género (hasta usarlas todas): más variedad sin gastar cupo de más.
+    const pending = genre.queries.filter((query) => !pool.queries.has(query));
+    const query = pending[Math.floor(Math.random() * pending.length)];
+    if (query !== undefined) {
+      try {
+        const found = await searchYouTube(query, 20);
+        pool.queries.add(query);
+        const known = new Set(pool.tracks.map((track) => track.videoId));
+        pool.tracks = [...pool.tracks, ...found.filter((track) => !known.has(track.videoId))];
+      } catch (err) {
+        if (pool.tracks.length === 0) throw err;
+      }
+    }
+    const candidates = buildQuizCandidates(pool.tracks, new Set(), Math.random);
+    if (candidates === null) throw new AppError(`No hemos encontrado bastantes canciones de ${genre.label}. Prueba con otro género.`);
+    await startGenreQuiz(sessionId, genre, candidates, SONG_QUIZ_SECONDS);
+  };
+
+  /** «Adivina la canción»: el fragmento suena en el Modo conductor, así que tiene que estar abierto. */
+  const startQuiz = async (mode: SongQuizMode, genre: MusicGenre | null) => {
+    if (mode === 'genero') {
+      if (genre === null) throw new AppError('Elige un género.');
+      // Con las del viaje ya lo comprueba el servidor (tiene que estar sonando algo).
+      if (session !== null && !online.has(session.hostId)) {
+        throw new AppError('El conductor tiene que tener abierto el Modo conductor: el fragmento suena en su móvil.');
+      }
+      await startGenre(genre);
+    } else await startSongQuiz(sessionId, SONG_QUIZ_SECONDS);
+  };
+
   const startGame = async (game: GameId) => {
     if (game === 'probable') await startProbable();
     else if (game === 'trivial') await startTrivial();
     else if (game === 'matriculas') await startPlates();
     else if (game === 'bingo') await startBingo();
     else if (game === 'quien_la_puso') await startGuess();
-    else if (game === 'adivina_cancion') await startSongQuiz(sessionId, SONG_QUIZ_SECONDS);
+    else if (game === 'adivina_cancion') await startQuiz('viaje', null);
     else if (game === 'llegada') await arrival.start();
   };
 
+  /** Elegido el modo de «Adivina la canción», empieza la primera ronda. */
+  const startQuizFromSetup = async (mode: SongQuizMode, genre: MusicGenre | null) => {
+    setStarting('adivina_cancion');
+    setActionError(null);
+    try {
+      await startQuiz(mode, genre);
+      setQuizSetup(false);
+    } catch (err) {
+      setActionError(errorMessage(err));
+    } finally {
+      setStarting(null);
+    }
+  };
+
   const start = async (game: GameId) => {
+    if (game === 'adivina_cancion') {
+      setActionError(null);
+      setQuizSetup(true);
+      return;
+    }
     setStarting(game);
     setActionError(null);
     try {
@@ -350,13 +413,34 @@ export default function JuegosScreen() {
     setActionError(null);
     try {
       await closeRound(round.id);
-      await startGame(game);
+      // «Adivina la canción» sigue con las mismas canciones: las del viaje o el mismo género.
+      if (game === 'adivina_cancion' && quiz?.mode === 'genero') await startQuiz('genero', genreById(quiz.genre));
+      else await startGame(game);
     } catch (err) {
       setActionError(errorMessage(err));
     } finally {
       setStarting(null);
     }
   };
+
+  // Si nadie acierta la canción, se enseña la respuesta unos segundos y pasa sola a la siguiente
+  // (la pasa el móvil de quien empezó el juego, para que no salgan dos a la vez). Nadie puntúa.
+  useEffect(() => {
+    answersRef.current = answers;
+  }, [answers]);
+  const quizRevealedId = isSongQuiz && round !== null && round.status === 'revelada' ? round.id : null;
+  const autoNext = quizRevealedId !== null && round !== null && round.created_by === myId;
+  useEffect(() => {
+    if (!autoNext || quizRevealedId === null || autoNextRef.current === quizRevealedId) return;
+    const timer = setTimeout(() => {
+      if (!nobodyGuessed(answersRef.current)) return;
+      autoNextRef.current = quizRevealedId;
+      void next();
+    }, NEXT_SONG_DELAY_MS);
+    return () => clearTimeout(timer);
+    // next cambia en cada render; el temporizador solo depende de la ronda revelada.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoNext, quizRevealedId]);
 
   const finish = async () => {
     if (round === null) return;
@@ -486,6 +570,12 @@ export default function JuegosScreen() {
 
       {loading && round === null ? (
         <ActivityIndicator color={colors.primary} />
+      ) : round === null && quizSetup ? (
+        <SongQuizSetup
+          busy={starting === 'adivina_cancion'}
+          onStart={(mode, genre) => void startQuizFromSetup(mode, genre)}
+          onCancel={() => setQuizSetup(false)}
+        />
       ) : round === null ? (
         <>
           <GameLobby
@@ -511,7 +601,7 @@ export default function JuegosScreen() {
         <View style={styles.block}>
           <View style={styles.question}>
             <View style={styles.questionTop}>
-              <Badge label={info?.name ?? 'Juego'} tone="primary" />
+              <Badge label={quiz?.genreLabel ? `${info?.name ?? 'Juego'} · ${quiz.genreLabel}` : (info?.name ?? 'Juego')} tone="primary" />
               {endsAt ? <Countdown secondsLeft={secondsLeft} totalSeconds={totalSeconds} /> : null}
             </View>
             {guess ? <GuessWhoSong title={guess.title} artist={guess.artist} albumArtUrl={guess.albumArtUrl} /> : null}
@@ -694,6 +784,16 @@ export default function JuegosScreen() {
               {myResult}
             </AppText>
           </View>
+          {isSongQuiz && nobodyGuessed(answers) ? (
+            <Notice
+              tone="info"
+              message={
+                autoNext
+                  ? 'Nadie la ha adivinado: nadie suma puntos. Pasamos a la siguiente canción en unos segundos…'
+                  : 'Nadie la ha adivinado: nadie suma puntos. Enseguida suena la siguiente.'
+              }
+            />
+          ) : null}
           {isBingo ? (
             <>
               <BingoRanking rows={bingoRows} />

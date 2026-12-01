@@ -8,7 +8,16 @@ export const DEFAULT_CLIP_MS = 10_000;
 export const RESUME_GRACE_MS = 4000;
 
 export type SongOption = { id: string; label: string; detail?: string };
-export type SongQuizPayload = { options: SongOption[]; clipSeconds: number };
+/** Con qué canciones se juega: las del viaje o canciones famosas de un género. */
+export type SongQuizMode = 'viaje' | 'genero';
+export type SongQuizPayload = {
+  options: SongOption[];
+  clipSeconds: number;
+  mode: SongQuizMode;
+  /** Solo en el modo «genero»: el id (reggaeton…) y el nombre para enseñar. */
+  genre: string | null;
+  genreLabel: string | null;
+};
 export type SongClip = { trackId: string; positionMs: number; clipMs: number };
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -29,7 +38,14 @@ export function readSongQuizPayload(payload: unknown): SongQuizPayload {
         return id && label ? [{ id, label, detail: text(item.detail) }] : [];
       })
     : [];
-  return { options, clipSeconds: count(data.clipSeconds) ?? DEFAULT_CLIP_MS / 1000 };
+  const mode: SongQuizMode = data.mode === 'genero' ? 'genero' : 'viaje';
+  return {
+    options,
+    clipSeconds: count(data.clipSeconds) ?? DEFAULT_CLIP_MS / 1000,
+    mode,
+    genre: mode === 'genero' ? (text(data.genre) ?? null) : null,
+    genreLabel: mode === 'genero' ? (text(data.genreLabel) ?? null) : null,
+  };
 }
 
 /** Lee lo que devuelve `get_song_clip`, o null si no tiene forma. */
@@ -51,4 +67,12 @@ export type ResumePlan = { kind: 'resume'; trackId: string; positionMs: number }
 export function resumePlan(before: Playback | null): ResumePlan {
   if (before === null || before.trackId === null || !before.isPlaying) return { kind: 'pause' };
   return { kind: 'resume', trackId: before.trackId, positionMs: Math.max(0, before.progressMs) };
+}
+
+/** Cuánto se enseña la respuesta antes de pasar sola a la siguiente canción si nadie la acierta. */
+export const NEXT_SONG_DELAY_MS = 5000;
+
+/** ¿Pasa sola a la siguiente? Cuando ya se vio la respuesta y nadie la acertó (nadie puntúa). */
+export function nobodyGuessed(answers: readonly { points: number }[]): boolean {
+  return answers.every((answer) => answer.points <= 0);
 }

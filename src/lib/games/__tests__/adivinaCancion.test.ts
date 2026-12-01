@@ -1,4 +1,4 @@
-import { DEFAULT_CLIP_MS, readSongClip, readSongQuizPayload, resumePlan } from '../adivinaCancion';
+import { DEFAULT_CLIP_MS, nobodyGuessed, readSongClip, readSongQuizPayload, resumePlan } from '../adivinaCancion';
 
 describe('readSongQuizPayload', () => {
   it('lee las opciones y la duración del fragmento', () => {
@@ -16,11 +16,22 @@ describe('readSongQuizPayload', () => {
         { id: 'q2', label: 'Canción 2', detail: undefined },
       ],
       clipSeconds: 10,
+      mode: 'viaje',
+      genre: null,
+      genreLabel: null,
+    });
+  });
+  it('lee el modo por género', () => {
+    expect(readSongQuizPayload({ options: [], clipSeconds: 10, mode: 'genero', genre: 'reggaeton', genreLabel: 'Reggaetón' })).toMatchObject({
+      mode: 'genero',
+      genre: 'reggaeton',
+      genreLabel: 'Reggaetón',
     });
   });
   it('descarta opciones mal formadas y usa 10 s por defecto', () => {
-    expect(readSongQuizPayload({ options: [{ id: 'q1' }, 7, { id: '', label: 'x' }] })).toEqual({ options: [], clipSeconds: 10 });
-    expect(readSongQuizPayload(null)).toEqual({ options: [], clipSeconds: 10 });
+    const empty = { options: [], clipSeconds: 10, mode: 'viaje', genre: null, genreLabel: null };
+    expect(readSongQuizPayload({ options: [{ id: 'q1' }, 7, { id: '', label: 'x' }] })).toEqual(empty);
+    expect(readSongQuizPayload(null)).toEqual(empty);
   });
 });
 
@@ -47,5 +58,13 @@ describe('resumePlan', () => {
     expect(resumePlan(null)).toEqual({ kind: 'pause' });
     expect(resumePlan({ trackId: null, progressMs: 0, isPlaying: false })).toEqual({ kind: 'pause' });
     expect(resumePlan({ trackId: 't1', progressMs: 5000, isPlaying: false })).toEqual({ kind: 'pause' });
+  });
+});
+
+describe('nobodyGuessed', () => {
+  it('pasa sola a la siguiente si nadie ha puntuado', () => {
+    expect(nobodyGuessed([])).toBe(true);
+    expect(nobodyGuessed([{ points: 0 }, { points: 0 }])).toBe(true);
+    expect(nobodyGuessed([{ points: 0 }, { points: 100 }])).toBe(false);
   });
 });

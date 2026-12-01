@@ -32,7 +32,7 @@ export const GAMES: readonly GameInfo[] = [
   {
     id: 'adivina_cancion',
     name: 'Adivina la canción',
-    description: 'Suenan 10 segundos de una canción del viaje en el coche. ¿Cuál es?',
+    description: 'Suenan 10 segundos de una canción: de las del viaje o éxitos del género que elijáis. ¿Cuál es?',
     icon: 'music-circle',
     minPlayers: 2,
     available: true,
