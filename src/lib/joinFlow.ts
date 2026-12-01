@@ -30,6 +30,8 @@ export type JoinState = {
   error: string | null;
   /** Aviso no bloqueante, por ejemplo «ese asiento ya está cogido». */
   notice: string | null;
+  /** Ya estaba dentro del coche al abrir la pegatina: quizá quiere bajarse (#30). */
+  alreadyInside: boolean;
 };
 
 export type JoinAction =
@@ -58,6 +60,7 @@ export const initialJoinState: JoinState = {
   seat: null,
   error: null,
   notice: null,
+  alreadyInside: false,
 };
 
 export function isValidName(name: string): boolean {
@@ -85,6 +88,7 @@ export function joinReducer(state: JoinState, action: JoinAction): JoinState {
         ...state,
         step: stepForStatus(action.preview.my_status),
         preview: action.preview,
+        alreadyInside: state.step === 'cargando' && action.preview.my_status === 'dentro' ? true : state.alreadyInside,
         name: state.name === '' ? action.defaultName : state.name,
         avatarKind: action.avatarKind,
         avatarValue: action.avatarValue,

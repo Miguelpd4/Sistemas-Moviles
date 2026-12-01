@@ -46,9 +46,11 @@ function JoinFlow({ code }: { code: string }) {
 
   useEffect(() => {
     if (state.step === 'dentro' && sessionId) {
-      router.replace({ pathname: '/sala/[sessionId]', params: { sessionId } });
+      // Si ya iba dentro, tocar la pegatina es para bajarse: la Sala le pregunta (#30).
+      const params = state.alreadyInside ? { sessionId, bajar: '1' } : { sessionId };
+      router.replace({ pathname: '/sala/[sessionId]', params });
     }
-  }, [state.step, sessionId]);
+  }, [state.step, sessionId, state.alreadyInside]);
 
   const preview = state.preview;
   let content: ReactNode = null;
