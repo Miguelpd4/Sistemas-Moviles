@@ -6,6 +6,7 @@ import { ArrivalBet } from '@/components/juegos/ArrivalBet';
 import { BingoCard, BingoRanking, type BingoRow } from '@/components/juegos/BingoCard';
 import { Countdown } from '@/components/juegos/Countdown';
 import { GameExitActions, LeftGameCard } from '@/components/juegos/GameExit';
+import { GameRoom } from '@/components/juegos/GameRoom';
 import { GameLobby } from '@/components/juegos/GameLobby';
 import { GuessWhoSong } from '@/components/juegos/GuessWhoSong';
 import { PlateEntry, PlateFinders, PlateRanking, type PlateRow } from '@/components/juegos/PlateHunt';
@@ -17,6 +18,7 @@ import { AppText, Avatar, Badge, Button, Notice, Screen, ScreenHeader } from '@/
 import { gameInfo } from '@/games/registry';
 import { useActiveRound } from '@/hooks/useActiveRound';
 import { useArrivalBet } from '@/hooks/useArrivalBet';
+import { useGameLobby } from '@/hooks/useGameLobby';
 import { useBroadcast } from '@/hooks/useBroadcast';
 import { useNow } from '@/hooks/useNow';
 import { useQueue } from '@/hooks/useQueue';
@@ -25,7 +27,8 @@ import { useTripMetrics } from '@/hooks/useTripMetrics';
 import { useTripRanking } from '@/hooks/useTripRanking';
 import { AppError, errorMessage } from '@/lib/errors';
 import { CLIP_SECONDS, NEXT_SONG_DELAY_MS, SONG_QUIZ_SECONDS, nobodyGuessed, readSongQuizPayload, type SongQuizMode } from '@/lib/games/adivinaCancion';
-import { buildQuizCandidates, genreById, type MusicGenre } from '@/lib/games/genres';
+import { buildQuizCandidates, genreById, nextQuery, type MusicGenre } from '@/lib/games/genres';
+import { canStartLobby, lobbyPlayers, type Lobby } from '@/lib/games/lobby';
 import { BINGO_SECONDS, makeCards, readBingoAnswer, readBingoCards, readBingoResult } from '@/lib/games/bingo';
 import {
   PLATE_SECONDS,
@@ -52,6 +55,7 @@ import { TRIVIAL_SECONDS, buildTrivia, readTrivialPayload, readTrivialSolution }
 import { formatKm } from '@/lib/format';
 import { fetchNearbyPlaces } from '@/services/games/wikipedia';
 import { searchYouTube } from '@/services/youtube/search';
+import { closeLobby, joinLobby, leaveLobby, openLobby, startLobby } from '@/services/supabase/lobbies';
 import { getMyPosition } from '@/services/location/watch';
 import { vibrate } from '@/services/device/feedback';
 import {
@@ -111,7 +115,7 @@ export default function JuegosScreen() {
   // «Adivina la canción»: primero se elige con qué canciones (las del viaje o famosas de un género).
   const [quizSetup, setQuizSetup] = useState(false);
   // Canciones de YouTube ya buscadas por género (cada búsqueda nueva gasta cupo de YouTube).
-  const genrePoolRef = useRef(new Map<string, { tracks: Awaited<ReturnType<typeof searchYouTube>>; queries: Set<string> }>());
+  const genrePoolRef = useRef(new Map<string, { tracks: Awaited<ReturnType<typeof searchYouTube>>; queries: Set<string>; sent: Set<string> }>());
   const autoNextRef = useRef<string | null>(null);
   const answersRef = useRef<readonly { points: number }[]>([]);
   // Aviso cuando quien empezó el juego lo termina a medias.
@@ -121,6 +125,9 @@ export default function JuegosScreen() {
   const metrics = useTripMetrics();
   // Kilómetro de oro (#76): va por su cuenta, encima de lo demás, porque dura todo el viaje.
   const arrival = useArrivalBet();
+  // Sala de juego: se abre, se une quien quiera y quien la abrió pulsa «Iniciar juego».
+  const { lobby, error: lobbyError } = useGameLobby();
+  const [lobbyBusy, setLobbyBusy] = useState(false);
   // Ranking general (#33): se recalcula cada vez que se revela una ronda (con sus puntos ya puestos).
   const [rankingKey, setRankingKey] = useState(0);
   useBroadcast('round', (change) => {
@@ -194,7 +201,12 @@ export default function JuegosScreen() {
   // Revelar cuando se acaba el tiempo o han respondido todos. Varios móviles pueden pedirlo: no pasa nada.
   // El conductor conduce: no se espera su respuesta.
   // Quien ha salido del juego tampoco cuenta.
-  const playerIds = members.filter((member) => member.role !== 'conductor' && !leftBy.has(member.user_id)).map((member) => member.user_id);
+  // Con sala, juegan solo los de la sala (y quien ha salido tampoco cuenta).
+  const roundLobby = round?.lobby_id && lobby?.id === round.lobby_id ? lobby : null;
+  const playerPool = roundLobby ? lobbyPlayers(roundLobby, members) : members;
+  const playerIds = playerPool.filter((member) => member.role !== 'conductor' && !leftBy.has(member.user_id)).map((member) => member.user_id);
+  /** En una ronda de sala, quien no está en la sala mira, pero no juega. */
+  const spectator = roundLobby !== null && myId !== null && !roundLobby.players.includes(myId);
   const needed = isGuessWho ? expectedAnswers(playerIds, adderId) : playerIds.length;
   const answeredCount = [...answeredBy].filter((id) => !leftBy.has(id)).length;
   // En el bingo, answeredBy son quienes han cantado línea: la ronda sigue hasta el bingo o el tiempo.
@@ -258,7 +270,8 @@ export default function JuegosScreen() {
 
   /** Bingo: un cartón distinto para cada pasajero que está en el coche ahora. */
   const startBingo = async () => {
-    const players = members.filter((member) => member.role !== 'conductor').map((member) => member.user_id);
+    const pool = lobby?.status === 'jugando' && lobby.game === 'bingo' ? lobbyPlayers(lobby, members) : members;
+    const players = pool.filter((member) => member.role !== 'conductor').map((member) => member.user_id);
     if (players.length === 0) throw new AppError('Hace falta al menos un pasajero para jugar al bingo.');
     await createRound(sessionId, 'bingo', { cards: makeCards(players, Math.random) }, null, BINGO_SECONDS);
   };
@@ -267,25 +280,29 @@ export default function JuegosScreen() {
     await createRound(sessionId, 'matriculas', { challenge: pickChallenge(Math.random, usedPlateChallenges) }, null, PLATE_SECONDS);
   };
 
-  /** Canciones famosas de un género: se buscan en YouTube (sin repetir búsquedas) y el servidor elige la buena. */
+  /**
+   * Canciones famosas de un género: cada ronda hace una búsqueda nueva del género (artistas, épocas,
+   * estilos…, sin repetir en el viaje) y manda candidatas que aún no se han mandado, de artistas
+   * distintos. El servidor elige la buena sin repetir canción en el viaje.
+   */
   const startGenre = async (genre: MusicGenre) => {
-    const pool = genrePoolRef.current.get(genre.id) ?? { tracks: [], queries: new Set<string>() };
+    const pool = genrePoolRef.current.get(genre.id) ?? { tracks: [], queries: new Set<string>(), sent: new Set<string>() };
     genrePoolRef.current.set(genre.id, pool);
-    // Cada ronda añade una búsqueda nueva del género (hasta usarlas todas): más variedad sin gastar cupo de más.
-    const pending = genre.queries.filter((query) => !pool.queries.has(query));
-    const query = pending[Math.floor(Math.random() * pending.length)];
-    if (query !== undefined) {
+    const query = nextQuery(genre, pool.queries, Math.random);
+    if (query !== null) {
       try {
         const found = await searchYouTube(query, 20);
         pool.queries.add(query);
         const known = new Set(pool.tracks.map((track) => track.videoId));
-        pool.tracks = [...pool.tracks, ...found.filter((track) => !known.has(track.videoId))];
+        // Lo nuevo va delante: así la ronda sale sobre todo de la última búsqueda.
+        pool.tracks = [...found.filter((track) => !known.has(track.videoId)), ...pool.tracks];
       } catch (err) {
         if (pool.tracks.length === 0) throw err;
       }
     }
-    const candidates = buildQuizCandidates(pool.tracks, new Set(), Math.random);
+    const candidates = buildQuizCandidates(pool.tracks, pool.sent, Math.random);
     if (candidates === null) throw new AppError(`No hemos encontrado bastantes canciones de ${genre.label}. Prueba con otro género.`);
+    for (const candidate of candidates) pool.sent.add(candidate.trackId);
     await startGenreQuiz(sessionId, genre, candidates, SONG_QUIZ_SECONDS);
   };
 
@@ -308,12 +325,18 @@ export default function JuegosScreen() {
     else if (game === 'llegada') await arrival.start();
   };
 
-  /** Elegido el modo de «Adivina la canción», empieza la primera ronda. */
+  /** La primera ronda (o la siguiente) de la sala, con sus opciones. */
+  const startLobbyRound = async (room: Lobby) => {
+    if (room.game === 'adivina_cancion') await startQuiz(room.options.mode ?? 'viaje', genreById(room.options.genre));
+    else await startGame(room.game as GameId);
+  };
+
+  /** Elegido el modo de «Adivina la canción», se abre su sala con esas opciones. */
   const startQuizFromSetup = async (mode: SongQuizMode, genre: MusicGenre | null) => {
     setStarting('adivina_cancion');
     setActionError(null);
     try {
-      await startQuiz(mode, genre);
+      await openLobby(sessionId, 'adivina_cancion', { mode, genre: genre?.id ?? null, genreLabel: genre?.label ?? null });
       setQuizSetup(false);
     } catch (err) {
       setActionError(errorMessage(err));
@@ -322,20 +345,41 @@ export default function JuegosScreen() {
     }
   };
 
+  /** Del catálogo: se abre la sala del juego (el Kilómetro de oro va aparte y empieza directamente). */
   const start = async (game: GameId) => {
+    setActionError(null);
     if (game === 'adivina_cancion') {
-      setActionError(null);
       setQuizSetup(true);
       return;
     }
     setStarting(game);
-    setActionError(null);
     try {
-      await startGame(game);
+      if (game === 'llegada') await arrival.start();
+      else await openLobby(sessionId, game, {});
     } catch (err) {
       setActionError(errorMessage(err));
     } finally {
       setStarting(null);
+    }
+  };
+
+  /** Acciones de la sala: unirse, salir, iniciar (o siguiente ronda) y cerrar. */
+  const lobbyAction = async (action: 'join' | 'leave' | 'start' | 'close') => {
+    if (lobby === null) return;
+    setLobbyBusy(true);
+    setActionError(null);
+    try {
+      if (action === 'join') await joinLobby(lobby.id);
+      else if (action === 'leave') await leaveLobby(lobby.id);
+      else if (action === 'close') await closeLobby(lobby.id);
+      else {
+        if (lobby.status === 'abierta') await startLobby(lobby.id);
+        await startLobbyRound({ ...lobby, status: 'jugando' });
+      }
+    } catch (err) {
+      setActionError(errorMessage(err));
+    } finally {
+      setLobbyBusy(false);
     }
   };
 
@@ -420,8 +464,9 @@ export default function JuegosScreen() {
     setActionError(null);
     try {
       await closeRound(round.id);
-      // «Adivina la canción» sigue con las mismas canciones: las del viaje o el mismo género.
-      if (game === 'adivina_cancion' && quiz?.mode === 'genero') await startQuiz('genero', genreById(quiz.genre));
+      // Sigue con las mismas opciones: las de la sala o, sin sala, las de la ronda.
+      if (roundLobby) await startLobbyRound(roundLobby);
+      else if (game === 'adivina_cancion' && quiz?.mode === 'genero') await startQuiz('genero', genreById(quiz.genre));
       else await startGame(game);
     } catch (err) {
       setActionError(errorMessage(err));
@@ -457,7 +502,9 @@ export default function JuegosScreen() {
     closingRef.current = round.id;
     setExitBusy(true);
     try {
-      await closeRound(round.id);
+      // Terminar el juego cierra su sala (y la ronda); sin sala, solo la ronda.
+      if (roundLobby) await closeLobby(roundLobby.id);
+      else await closeRound(round.id);
     } catch (err) {
       closingRef.current = null;
       setActionError(errorMessage(err));
@@ -472,8 +519,14 @@ export default function JuegosScreen() {
     setExitBusy(true);
     setActionError(null);
     try {
-      if (left) await leaveRound(round.id);
-      else await rejoinRound(round.id);
+      // Con sala, salir del juego es salir de la sala (y volver, unirse otra vez).
+      if (left) {
+        if (roundLobby) await leaveLobby(roundLobby.id);
+        await leaveRound(round.id);
+      } else {
+        if (roundLobby) await joinLobby(roundLobby.id);
+        if (leftBy.has(myId)) await rejoinRound(round.id);
+      }
       markLeft(myId, left);
       if (left) setPicked(null);
       send('ronda', { roundId: round.id, userId: myId, left });
@@ -495,6 +548,30 @@ export default function JuegosScreen() {
   }, [answers, options]);
   const myPoints = answers.find((row) => row.user_id === myId)?.points ?? 0;
   const info = round ? gameInfo(round.game) : undefined;
+
+  // La sala del juego: quién está dentro y quién puede iniciarla (o pasar a la siguiente ronda) y cerrarla.
+  const roomPlayers = lobbyPlayers(lobby, members).filter((member) => member.role !== 'conductor');
+  const roomManager = lobby !== null && myId !== null && (lobby.createdBy === myId || isAdmin);
+  const roomCanStart = lobby?.status === 'jugando' ? roomManager && roomPlayers.length > 0 : canStartLobby(lobby, myId, isAdmin, roomPlayers.length);
+  const roomCreator = lobby ? (members.find((member) => member.user_id === lobby.createdBy)?.display_name ?? 'alguien') : '';
+  const renderRoom = (room: Lobby) => (
+    <GameRoom
+      lobby={room}
+      info={gameInfo(room.game)}
+      players={roomPlayers}
+      creatorName={roomCreator}
+      myId={myId}
+      isHost={isHost}
+      canStart={round === null && roomCanStart}
+      startLabel={room.status === 'jugando' ? 'Siguiente ronda' : 'Iniciar juego'}
+      canClose={roomManager}
+      busy={lobbyBusy}
+      onJoin={() => void (round !== null && active ? setLeft(false) : lobbyAction('join'))}
+      onLeave={() => void lobbyAction('leave')}
+      onStart={() => void lobbyAction('start')}
+      onClose={() => void lobbyAction('close')}
+    />
+  );
   const trivialSolution = isTrivial ? readTrivialSolution(solution) : null;
   const memberById = useMemo(() => new Map(members.map((member) => [member.user_id, member])), [members]);
   const finders = useMemo(
@@ -575,11 +652,17 @@ export default function JuegosScreen() {
       <ScreenHeader eyebrow="Para todo el coche" title="Juegos" />
       {error ? <Notice message={error} /> : null}
       {actionError ? <Notice message={actionError} /> : null}
+      {lobbyError ? <Notice message={lobbyError} /> : null}
       {endedNotice && round === null ? <Notice tone="info" message={endedNotice} /> : null}
       <ArrivalBet arrival={arrival} people={members} myId={myId} />
 
       {loading && round === null ? (
         <ActivityIndicator color={colors.primary} />
+      ) : round === null && lobby !== null ? (
+        <View style={styles.block}>
+          {renderRoom(lobby)}
+          <TripRanking standings={ranking.standings} error={ranking.error} />
+        </View>
       ) : round === null && quizSetup ? (
         <SongQuizSetup
           busy={starting === 'adivina_cancion'}
@@ -605,6 +688,11 @@ export default function JuegosScreen() {
             onRejoin={() => void setLeft(false)}
             onEnd={() => void finish()}
           />
+          <TripRanking standings={ranking.standings} error={ranking.error} />
+        </View>
+      ) : active && spectator && roundLobby ? (
+        <View style={styles.block}>
+          {renderRoom(roundLobby)}
           <TripRanking standings={ranking.standings} error={ranking.error} />
         </View>
       ) : active ? (

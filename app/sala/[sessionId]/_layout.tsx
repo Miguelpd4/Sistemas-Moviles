@@ -88,6 +88,7 @@ function SalaTabs() {
           gameName={invites.invite.gameName}
           creatorName={invites.invite.creatorName}
           tab={invites.invite.tab}
+          lobby={invites.invite.lobby}
           onEnter={invites.enter}
           onDismiss={invites.dismiss}
         />

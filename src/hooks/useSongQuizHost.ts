@@ -21,14 +21,23 @@ const MUSIC_GAMES = new Set(['adivina_cancion', 'quien_la_puso']);
 
 type MusicRound = Pick<RoundRow, 'id' | 'game' | 'status' | 'ends_at'>;
 
-/** Espera a que el reproductor diga que suena (o a que pase `timeout`). */
-async function waitUntilPlaying(player: YouTubeController, timeout: number): Promise<void> {
+/** Cada cuánto se mira, mientras suena el fragmento, si hay que cortarlo. */
+const CUT_CHECK_MS = 200;
+
+/** Espera a que el reproductor diga que suena (o a que pase `timeout`, o a que haya que cortar). */
+async function waitUntilPlaying(player: YouTubeController, timeout: number, cut: () => boolean): Promise<void> {
   const until = Date.now() + timeout;
-  while (Date.now() < until) {
+  while (Date.now() < until && !cut()) {
     const { state } = player.snapshot();
     if (state === 'playing' || state === 'error') return;
     await wait(250);
   }
+}
+
+/** Espera `ms` o hasta que haya que cortar, lo que pase antes. */
+async function waitOrCut(ms: number, cut: () => boolean): Promise<void> {
+  const until = Date.now() + ms;
+  while (Date.now() < until && !cut()) await wait(Math.min(CUT_CHECK_MS, Math.max(0, until - Date.now())));
 }
 
 const isLive = (round: MusicRound) => round.status === 'activa' || round.status === 'revelada';
@@ -48,7 +57,8 @@ export type SongQuizHostState = {
  * (#22). Mientras haya una partida (ronda en marcha o con el resultado a la vista) la cola se para;
  * en cada ronda pide el fragmento (solo el conductor puede), lo pone 10 s desde el segundo elegido,
  * avisa al servidor en cuanto suena (`song_clip_started`, desde ahí hay 10 s para responder) y lo
- * para. Cuando se termina el juego, vuelve la canción de la cola por donde iba.
+ * para (antes si todos han respondido o empieza otra ronda: suena la nueva al momento). Cuando se
+ * termina el juego, vuelve la canción de la cola por donde iba.
  */
 export function useSongQuizHost(player: YouTubeController, enabled: boolean, nowPlayingId: string | null = null): SongQuizHostState {
   const { sessionId, on, send } = useSession();
@@ -78,9 +88,20 @@ export function useSongQuizHost(player: YouTubeController, enabled: boolean, now
     roundsRef.current.set(row.id, { id: row.id, game: row.game, status: row.status, ends_at: row.ends_at });
   }, []);
 
-  /** Pone el fragmento de una ronda, avisa de que suena y lo para a los 10 s. */
+  /**
+   * ¿Hay que cortar el fragmento de esta ronda? Sí si ya no está en marcha (han respondido todos o
+   * se ha terminado) o si ya hay otra ronda esperando su fragmento: entonces suena el de la nueva.
+   */
+  const shouldCut = useCallback((roundId: string) => {
+    const round = roundsRef.current.get(roundId);
+    if (!mountedRef.current || round === undefined || round.status !== 'activa') return true;
+    return [...roundsRef.current.values()].some((other) => other.id !== roundId && needsClip(other) && !handledRef.current.has(other.id));
+  }, []);
+
+  /** Pone el fragmento de una ronda, avisa de que suena y lo para a los 10 s (o antes, si se acaba la ronda). */
   const playClip = useCallback(
     async (roundId: string) => {
+      const cut = () => shouldCut(roundId);
       setClip(true);
       setError(null);
       try {
@@ -88,9 +109,11 @@ export function useSongQuizHost(player: YouTubeController, enabled: boolean, now
         if (fragment === null) throw new AppError('No se ha podido preparar el fragmento.');
         player.load(fragment.trackId, fragment.positionMs / 1000);
         // Los 10 s cuentan desde que de verdad suena (YouTube tarda un poco en cargar).
-        await waitUntilPlaying(player, START_TIMEOUT_MS);
-        await songClipStarted(roundId);
-        await wait(fragment.clipMs);
+        await waitUntilPlaying(player, START_TIMEOUT_MS, cut);
+        if (!cut()) {
+          await songClipStarted(roundId);
+          await waitOrCut(fragment.clipMs, cut);
+        }
         if (!mountedRef.current) return;
         player.pause();
       } catch (err) {
@@ -102,7 +125,7 @@ export function useSongQuizHost(player: YouTubeController, enabled: boolean, now
         if (mountedRef.current) setClip(false);
       }
     },
-    [player],
+    [player, shouldCut],
   );
 
   /** Vuelve la canción de la cola por donde iba (o nada, si no sonaba). */

@@ -46,6 +46,7 @@ const FORWARDED: readonly (keyof RoomEvents)[] = [
   'vote',
   'metrics',
   'round',
+  'lobby',
   'presence',
   'status',
   'pedir_parada',

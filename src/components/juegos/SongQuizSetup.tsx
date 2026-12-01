@@ -60,12 +60,12 @@ export function SongQuizSetup({ busy, onStart, onCancel }: Props) {
         </View>
       </View>
       <AppText variant="caption" color={colors.textSecondary}>
-        Suenan 10 segundos de un momento cualquiera de la canción en el Modo conductor. Si nadie la acierta, nadie puntúa y pasa sola a la siguiente.
+        Suenan 10 segundos de un momento cualquiera de la canción en el Modo conductor. Si nadie la acierta, nadie puntúa y pasa sola a la siguiente. Primero se abre una sala para que entre quien quiera.
       </AppText>
 
       <View style={styles.options} accessibilityRole="radiogroup">
         {option('viaje', 'car-sport', 'Canciones del viaje', 'Las que ya han sonado o están en la cola de Música. Hacen falta 3 distintas.')}
-        {option('genero', 'globe-outline', 'Canciones famosas', 'Elige un género y saldrán éxitos al azar de YouTube.')}
+        {option('genero', 'globe-outline', 'Canciones famosas', 'Elige un género: cada ronda busca artistas y épocas distintas en YouTube.')}
       </View>
 
       {mode === 'genero' ? (
@@ -97,7 +97,7 @@ export function SongQuizSetup({ busy, onStart, onCancel }: Props) {
       ) : null}
 
       <Button
-        label={mode === 'genero' && genre ? `Jugar con ${genre.label}` : mode === 'genero' ? 'Elige un género' : 'Jugar con las del viaje'}
+        label={mode === 'genero' && genre ? `Abrir sala: ${genre.label}` : mode === 'genero' ? 'Elige un género' : 'Abrir sala: canciones del viaje'}
         icon="play"
         size="lg"
         loading={busy}

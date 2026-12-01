@@ -1,6 +1,6 @@
 import type { YouTubeTrack } from '@/types/youtube';
 
-import { GENRES, buildQuizCandidates, cleanSong, genreById, pickQuery } from '../genres';
+import { GENRES, buildQuizCandidates, cleanSong, genreById, nextQuery, varyArtists } from '../genres';
 
 const track = (videoId: string, title: string, artist: string, durationMs = 200_000): YouTubeTrack => ({
   videoId,
@@ -22,11 +22,22 @@ describe('géneros de «Adivina la canción»', () => {
     expect(genreById('nada')).toBeNull();
   });
 
-  it('elige una de las búsquedas del género', () => {
-    const genre = GENRES[0];
-    if (!genre) throw new Error('sin géneros');
-    expect(pickQuery(genre, () => 0)).toBe(genre.queries[0]);
-    expect(pickQuery(genre, () => 0.99)).toBe(genre.queries[genre.queries.length - 1]);
+  it('hay muchísima variedad: decenas de búsquedas por género, sin repetir', () => {
+    for (const genre of GENRES) {
+      expect(genre.id).toMatch(/^[a-z0-9_]{1,30}$/);
+      expect(genre.queries.length).toBeGreaterThanOrEqual(20);
+      expect(new Set(genre.queries).size).toBe(genre.queries.length);
+    }
+    const mix = genreById('mezcla');
+    expect(GENRES[0]).toBe(mix);
+    expect(mix?.queries.length).toBeGreaterThan(400);
+  });
+
+  it('cada ronda hace una búsqueda que no se ha hecho aún', () => {
+    const genre = { id: 'x', label: 'X', queries: ['a', 'b', 'c'] };
+    expect(nextQuery(genre, new Set(['a', 'b']), () => 0.7)).toBe('c');
+    expect(nextQuery(genre, new Set(['a']), () => 0.99)).toBe('c');
+    expect(nextQuery(genre, new Set(['a', 'b', 'c']))).toBeNull();
   });
 });
 
@@ -64,6 +75,17 @@ describe('buildQuizCandidates', () => {
     const songs = buildQuizCandidates(pool, new Set(['a', 'b']), Math.random) ?? [];
     expect(songs.slice(0, 3).every((s) => s.trackId !== 'a' && s.trackId !== 'b')).toBe(true);
     expect(songs.length).toBe(5);
+  });
+
+  it('una canción de cada artista antes de repetir artista', () => {
+    const songs = [
+      { id: 1, artist: 'Quevedo' },
+      { id: 2, artist: 'quevedo' },
+      { id: 3, artist: 'Rosalía' },
+      { id: 4, artist: 'Rosalia' },
+      { id: 5, artist: 'Karol G' },
+    ];
+    expect(varyArtists(songs).map((s) => s.id)).toEqual([1, 3, 5, 2, 4]);
   });
 
   it('con menos de 4 canciones no hay ronda', () => {
