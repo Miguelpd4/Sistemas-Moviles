@@ -3,6 +3,7 @@ import { createContext, useCallback, useEffect, useMemo, useRef, useState, type 
 
 import { AppError, toAppError, toAuthError } from '@/lib/errors';
 import { normalizePaypal, normalizePhone } from '@/lib/profileForm';
+import { forgetPushToken } from '@/services/notifications/push';
 import { supabase } from '@/services/supabase/client';
 import type { ProfileRow } from '@/types/database';
 
@@ -188,6 +189,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signOut = useCallback(async () => {
+    // Este móvil deja de recibir los avisos de esta cuenta (#36). Si falla, se cierra sesión igual.
+    await forgetPushToken().catch(() => undefined);
     const { error } = await supabase.auth.signOut({ scope: 'local' });
     if (error) throw toAuthError(error, 'No se ha podido cerrar la sesión.');
     setSession(null);

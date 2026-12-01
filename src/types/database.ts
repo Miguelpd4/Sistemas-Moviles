@@ -570,6 +570,12 @@ export type Database = {
         };
         Relationships: [];
       };
+      push_tokens: {
+        Row: { token: string; user_id: string; platform: string; created_at: string; updated_at: string };
+        Insert: { token: string; user_id: string; platform: string; created_at?: string; updated_at?: string };
+        Update: { token?: string; user_id?: string; platform?: string; created_at?: string; updated_at?: string };
+        Relationships: [];
+      };
       game_round_exits: {
         Row: { round_id: string; user_id: string; created_at: string };
         Insert: { round_id: string; user_id: string; created_at?: string };
@@ -664,6 +670,8 @@ export type Database = {
         Returns: string;
       };
       rejoin_round: { Args: { p_round_id: string }; Returns: undefined };
+      register_push_token: { Args: { p_token: string; p_platform: string }; Returns: undefined };
+      unregister_push_token: { Args: { p_token: string }; Returns: undefined };
       start_demo_trip: {
         Args: { p_session_id: string; p_fuel_price: number; p_lat: number; p_lon: number };
         Returns: undefined;

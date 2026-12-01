@@ -6,6 +6,7 @@ import * as SystemUI from 'expo-system-ui';
 import { useEffect, type ReactNode } from 'react';
 
 import { AuthProvider } from '@/context/AuthProvider';
+import { usePushNotifications } from '@/hooks/usePushNotifications';
 import { ThemeProvider, fonts, useTheme } from '@/theme';
 import { useWebStyles } from '@/theme/webStyles';
 // Registra la tarea de GPS en segundo plano al arrancar (Android la necesita definida antes de usarla).
@@ -47,6 +48,8 @@ function ThemedStack(): ReactNode {
   const { colors, scheme } = useTheme();
   // En la web: anillo de foco con el teclado, cursor de mano y selección en el color de la marca.
   useWebStyles(colors.primaryText, colors.primarySoft);
+  // Notificaciones push (#36): token de este móvil y abrir la pantalla del aviso tocado.
+  usePushNotifications();
 
   // Fondo de la ventana (se ve un instante al cambiar de pantalla) del color del tema.
   useEffect(() => {

@@ -18,6 +18,12 @@ if (!webHost) {
   throw new Error(`EXPO_PUBLIC_WEB_URL debe empezar por https:// (ahora vale "${webUrl}").`);
 }
 
+// Notificaciones push (#36): el archivo de Firebase del proyecto (Firebase → Configuración del
+// proyecto → Android). Sin él la app compila igual, pero no recibe notificaciones.
+// eslint-disable-next-line @typescript-eslint/no-require-imports -- app.config se ejecuta en Node; así no hacen falta los tipos de Node.
+const { existsSync } = require('fs') as { existsSync: (path: string) => boolean };
+const googleServicesFile = existsSync('./google-services.json') ? './google-services.json' : undefined;
+
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: 'COPI',
@@ -38,6 +44,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       monochromeImage: './assets/images/android-icon-monochrome.png',
     },
     predictiveBackGestureEnabled: false,
+    googleServicesFile,
     // App Link: https://<dominio>/c/<codigo> abre la app directamente (verificado con assetlinks.json)
     intentFilters: [
       {
@@ -64,6 +71,21 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       },
     ],
     'react-native-nfc-manager',
+    [
+      'expo-notifications',
+      {
+        icon: './assets/images/android-icon-monochrome.png',
+        color: '#FF6A1A',
+        defaultChannel: 'avisos',
+      },
+    ],
+    [
+      'expo-speech-recognition',
+      {
+        microphonePermission: 'COPI usa el micrófono cuando pulsas «Hablar» en el Modo conductor.',
+        speechRecognitionPermission: 'COPI entiende tus órdenes de voz en el Modo conductor.',
+      },
+    ],
     'expo-secure-store',
     [
       'expo-image-picker',
