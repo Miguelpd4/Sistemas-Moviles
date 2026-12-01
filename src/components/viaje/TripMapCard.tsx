@@ -11,6 +11,7 @@ import type { Destination } from '@/services/supabase/sessions';
 import { radius, spacing, useStyles, useTheme, type Palette } from '@/theme';
 
 import { DestinationPicker } from './DestinationPicker';
+import { DestinationWeather } from './DestinationWeather';
 import { LiveMap } from './LiveMap';
 import type { MapState } from './mapState';
 
@@ -25,13 +26,14 @@ type Props = {
 
 /**
  * Mapa en vivo como un navegador (#29): sale desde tu ubicación (GPS de este móvil; si no la da,
- * la última del coche), enseña la ruta que queda y el tiempo, los km y la hora de llegada al avanzar.
+ * la última del coche), enseña la ruta que queda y el tiempo, los km y la hora de llegada al avanzar,
+ * y el tiempo que hace en el destino y el que hará al llegar (#83).
  */
 export function TripMapCard({ sessionId, destination, car, canEdit }: Props) {
   const { colors } = useTheme();
   const styles = useStyles(makeStyles);
   const { here, fromMe, demo, error: locationError } = useRouteOrigin(car);
-  const { remainingM, remainingS, arrival, path, error } = useTripRoute(here, destination);
+  const { remainingM, remainingS, arrival, arrivalAt, path, error } = useTripRoute(here, destination);
 
   const state = useMemo<MapState>(
     () => ({
@@ -74,6 +76,7 @@ export function TripMapCard({ sessionId, destination, car, canEdit }: Props) {
           Buscando dónde estás para calcular la ruta…
         </AppText>
       ) : null}
+      {destination ? <DestinationWeather destination={destination} arrivalAt={arrivalAt} arrival={arrival} /> : null}
       {error ? <Notice message={error} /> : null}
       {locationError && here === null ? <Notice message={locationError} /> : null}
 
@@ -84,7 +87,7 @@ export function TripMapCard({ sessionId, destination, car, canEdit }: Props) {
           : fromMe
             ? 'Sales desde tu ubicación en directo. Si os salís de la ruta, se calcula otra.'
             : 'Sin tu ubicación: se usa la última posición del coche (cada 15 s).'}{' '}
-        Mapa © OpenStreetMap · rutas de OSRM.
+        Mapa © OpenStreetMap · rutas de OSRM · tiempo de Open-Meteo.
       </AppText>
     </View>
   );

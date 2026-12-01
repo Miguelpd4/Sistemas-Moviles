@@ -56,6 +56,8 @@ export function useTripRoute(here: LatLon | null, dest: LatLon | null) {
     remainingM: progress?.remainingM ?? null,
     remainingS: progress?.remainingS ?? null,
     arrival: progress ? arrivalClock(now, progress.remainingS) : null,
+    /** Hora de llegada en ms (para la previsión del tiempo). */
+    arrivalAt: progress ? now + progress.remainingS * 1000 : null,
     /** Lo que queda de ruta, para el mapa. */
     path: progress?.path ?? route?.path ?? [],
     error: destKey ? error : null,
