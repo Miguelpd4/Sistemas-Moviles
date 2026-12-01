@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText, Avatar, Badge, Button, EmptyState, Screen, ScreenHeader, type IconName } from '@/components/ui';
 import { MyMemories } from '@/components/perfil/MyMemories';
+import { NotificationsCard } from '@/components/perfil/NotificationsCard';
 import { StatsCard } from '@/components/perfil/StatsCard';
 import { useAuth } from '@/hooks/useAuth';
 import { useHistory } from '@/hooks/useHistory';
@@ -18,7 +19,7 @@ const APPEARANCE: readonly { value: ThemePreference; label: string; icon: IconNa
 
 /**
  * Perfil: quién eres, tus estadísticas y tus recuerdos (las fotos de tus viajes durante 7 días,
- * #34), la apariencia de la app y las pruebas técnicas.
+ * #34), las notificaciones (#36), la apariencia de la app y las pruebas técnicas.
  */
 export default function PerfilScreen() {
   const { colors, preference, setPreference } = useTheme();
@@ -68,6 +69,8 @@ export default function PerfilScreen() {
         />
       ) : null}
       {myId !== null ? <MyMemories myId={myId} /> : null}
+
+      {myId !== null ? <NotificationsCard /> : null}
 
       <View style={styles.section}>
         <AppText variant="heading" accessibilityRole="header">

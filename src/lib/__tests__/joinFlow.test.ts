@@ -31,6 +31,12 @@ const loaded = (p: SessionPreview = preview()): JoinAction => ({
 });
 
 describe('joinReducer', () => {
+  it('recuerda si ya iba dentro al tocar la pegatina (para ofrecer bajarse)', () => {
+    expect(run([loaded(preview({ my_status: 'dentro' }))]).alreadyInside).toBe(true);
+    expect(run([loaded()]).alreadyInside).toBe(false);
+    expect(run([loaded(), { type: 'status_changed', status: 'dentro' }]).alreadyInside).toBe(false);
+  });
+
   it('recorre el camino feliz hasta entrar', () => {
     const state = run([
       loaded(),

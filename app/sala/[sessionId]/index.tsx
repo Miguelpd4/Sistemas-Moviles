@@ -1,9 +1,10 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { CarHero } from '@/components/coche/CarHero';
+import { GetOffSheet } from '@/components/sala/GetOffSheet';
 import { MemberRow } from '@/components/sala/MemberRow';
 import { PendingList } from '@/components/sala/PendingList';
 import { RoomShortcuts } from '@/components/sala/RoomShortcuts';
@@ -12,20 +13,24 @@ import { SeatMap, type SeatOccupant } from '@/components/sala/SeatMap';
 import { AppText, Badge, Button, Notice, Screen, SectionHeader, Sheet, Skeleton } from '@/components/ui';
 import { useSession } from '@/hooks/useSession';
 import { errorMessage } from '@/lib/errors';
-import { leaveSession, setCopilot } from '@/services/supabase/sessions';
+import { setCopilot } from '@/services/supabase/sessions';
 import { radius, spacing, useStyles, useTheme, type Palette } from '@/theme';
 import type { SessionMember } from '@/types/session';
 
 /**
  * Pestaña Sala (S2-03): el coche, quién va en cada asiento y quién está conectado. El conductor
- * y el copiloto aceptan a quien espera; el conductor nombra copiloto. Los pasajeros pueden salir.
+ * y el copiloto aceptan a quien espera; el conductor nombra copiloto. Los pasajeros se bajan con
+ * «Bajarme» tocando la pegatina del coche (#30); si llegan desde la pegatina estando ya dentro
+ * (`?bajar=1`), se les pregunta directamente si se bajan.
  */
 export default function SalaScreen() {
   const { colors } = useTheme();
   const styles = useStyles(makeStyles);
   const { sessionId, session, members, pending, me, myId, isHost, isAdmin, online, status, loading, error } = useSession();
   const [menuFor, setMenuFor] = useState<SessionMember | null>(null);
-  const [confirmLeave, setConfirmLeave] = useState(false);
+  // Tocar la pegatina estando ya dentro abre la sala con ?bajar=1: se pregunta si te bajas.
+  const { bajar } = useLocalSearchParams<{ bajar?: string }>();
+  const [confirmLeave, setConfirmLeave] = useState(bajar === '1');
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -81,20 +86,6 @@ export default function SalaScreen() {
     try {
       await setCopilot(sessionId, userId);
       setMenuFor(null);
-    } catch (err) {
-      setActionError(errorMessage(err));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const leave = async () => {
-    setBusy(true);
-    setActionError(null);
-    try {
-      await leaveSession(sessionId);
-      setConfirmLeave(false);
-      router.replace('/');
     } catch (err) {
       setActionError(errorMessage(err));
     } finally {
@@ -165,7 +156,7 @@ export default function SalaScreen() {
           onPress={() => router.dismissTo({ pathname: '/conductor', params: { sessionId } })}
         />
       ) : me ? (
-        <Button label="Salir del viaje" icon="exit-outline" variant="danger" onPress={() => setConfirmLeave(true)} />
+        <Button label="Bajarme del coche" icon="exit-outline" variant="danger" onPress={() => setConfirmLeave(true)} />
       ) : null}
 
       {/* Espacio para que «Pedir parada» no tape el final. */}
@@ -190,15 +181,20 @@ export default function SalaScreen() {
         <Button label="Cancelar" variant="ghost" onPress={() => setMenuFor(null)} />
       </Sheet>
 
-      <Sheet
-        visible={confirmLeave}
-        title="¿Salir del viaje?"
-        description="Dejarás tu asiento libre y no verás la música ni los juegos. Podrás volver a entrar tocando la pegatina."
-        onClose={() => setConfirmLeave(false)}
-      >
-        <Button label="Salir del viaje" variant="danger" loading={busy} onPress={() => void leave()} />
-        <Button label="Quedarme" variant="ghost" onPress={() => setConfirmLeave(false)} />
-      </Sheet>
+      {session && me && !isHost ? (
+        <GetOffSheet
+          visible={confirmLeave}
+          sessionId={sessionId}
+          carCode={session.nfcCode}
+          started={live}
+          viaSticker={bajar === '1'}
+          onClose={() => {
+            setConfirmLeave(false);
+            if (bajar === '1') router.setParams({ bajar: undefined });
+          }}
+          onDone={() => router.replace('/')}
+        />
+      ) : null}
     </Screen>
   );
 }

@@ -58,3 +58,8 @@ verify_jwt = false
 # #34 · La llama pg_cron cada hora y solo borra fotos ya caducadas: no necesita sesión.
 [functions.purge-memories]
 verify_jwt = false
+
+# #36 · La despiertan la base de datos (pg_net) y pg_cron. Solo manda los avisos ya apuntados en
+# push_outbox (no acepta contenido de fuera): no necesita sesión.
+[functions.send-push]
+verify_jwt = false
