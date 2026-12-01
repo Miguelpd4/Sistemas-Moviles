@@ -8,12 +8,14 @@ import type { LatLon } from '@/lib/route';
 import type { Destination } from '@/services/supabase/sessions';
 import { driverColors, fonts, radius, spacing } from '@/theme';
 
+import { DriverWeather } from './DriverWeather';
+
 type Props = { destination: Destination | null; car: LatLon | null };
 
-/** Hora de llegada en el Modo conductor (#29): grande, desde la ubicación del móvil y sin nada que tocar. */
+/** Hora de llegada en el Modo conductor (#29): grande, desde la ubicación del móvil y sin nada que tocar, con el tiempo al llegar (#83). */
 export function DriverEta({ destination, car }: Props) {
   const { here, error: locationError } = useRouteOrigin(car, destination !== null);
-  const { remainingM, remainingS, arrival } = useTripRoute(here, destination);
+  const { remainingM, remainingS, arrival, arrivalAt } = useTripRoute(here, destination);
   if (!destination) return null;
   const ready = arrival !== null && remainingM !== null && remainingS !== null;
   return (
@@ -41,6 +43,7 @@ export function DriverEta({ destination, car }: Props) {
           {here !== null ? 'Calculando la ruta…' : (locationError ?? 'Buscando dónde estás…')}
         </AppText>
       )}
+      <DriverWeather destination={destination} arrivalAt={arrivalAt} />
     </View>
   );
 }
