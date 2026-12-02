@@ -2,7 +2,7 @@
 // Texto entre *asteriscos* = naranja.
 module.exports = [
   {
-    id: 'esto-es-copi', duration: 24, beatAt: 2.4,
+    id: 'esto-es-copi', duration: 24, music: { style: 'house', seed: 3 }, beatAt: 2.4,
     scenes: [
       { type: 'hook', t0: 0, t1: 2.6, lines: [{ text: 'Hemos convertido', at: 0.05 }, { text: 'un coche en una', at: 0.45 }, { text: '*sala multijugador.*', at: 0.85 }], emoji: { text: '🚗🎮', at: 1.4, top: 980 } },
       { type: 'phone', t0: 2.6, t1: 6.2, caption: 'Tocas la pegatina del coche y *estás dentro.*', img: 'anon-bienvenida-oscuro.png', tap: { x: 585, y: 1570, at: 4.8 } },
@@ -15,7 +15,7 @@ module.exports = [
     ],
   },
   {
-    id: 'entrar-en-3-segundos', duration: 16, beatAt: 2.3,
+    id: 'entrar-en-3-segundos', duration: 16, music: { style: 'funk', seed: 5 }, beatAt: 2.3,
     scenes: [
       { type: 'hook', t0: 0, t1: 2.5, lines: [{ text: '¿Registrarte', at: 0.05 }, { text: 'para subir a', at: 0.4 }, { text: 'un coche? *Nah.*', at: 0.8 }], emoji: { text: '🙅‍♂️', at: 1.4, top: 980 } },
       { type: 'phone', t0: 2.5, t1: 6.6, caption: '*1.* Tocas la pegatina', img: 'anon-bienvenida-oscuro.png', tap: { x: 585, y: 1570, at: 5.2 } },
@@ -25,7 +25,7 @@ module.exports = [
     ],
   },
   {
-    id: 'el-dj-del-coche', duration: 18, beatAt: 3.6,
+    id: 'el-dj-del-coche', duration: 18, music: { style: 'dembow', seed: 8 }, beatAt: 3.6,
     scenes: [
       { type: 'hook', t0: 0, t1: 3.8, lines: [{ text: 'Las 7 de la mañana.', at: 0.05 }, { text: '*El conductor pone SU música.*', at: 0.5 }],
         bubbles: [{ who: 'Bea', text: 'otra vez esto no 💀', at: 1.3 }, { who: 'Carlos', text: 'quitad eso por favor', at: 1.95 }, { who: 'Dani', text: 'me bajo aquí mismo', at: 2.6 }] },
@@ -35,7 +35,7 @@ module.exports = [
     ],
   },
   {
-    id: 'adivina-la-cancion', duration: 18, beatAt: 4.4,
+    id: 'adivina-la-cancion', duration: 18, music: { style: 'house', seed: 21 }, beatAt: 4.4,
     scenes: [
       { type: 'hook', t0: 0, t1: 4.6, lines: [{ text: 'Suenan 10 segundos.', at: 0.05 }, { text: '*¿Quién la adivina antes?*', at: 0.5 }], countdown: { from: 3, at: 1.4, step: 0.75 } },
       { type: 'phone', t0: 4.6, t1: 9.4, caption: 'Canciones del viaje *o éxitos por género.*', img: 'dani-generos-oscuro.png', scroll: [{ from: 0, to: 700, at: 5.6, dur: 1.4 }], ring: { x: 60, y: 1660, w: 1050, h: 760, at: 7.2 } },
@@ -44,7 +44,7 @@ module.exports = [
     ],
   },
   {
-    id: 'quien-es-mas-probable', duration: 15, beatAt: 2.6,
+    id: 'quien-es-mas-probable', duration: 15, music: { style: 'trap', seed: 4 }, beatAt: 2.6,
     scenes: [
       { type: 'hook', t0: 0, t1: 2.8, lines: [{ text: 'La pregunta que', at: 0.05 }, { text: '*rompe amistades.*', at: 0.45 }], emoji: { text: '😳', at: 1.2, top: 950 } },
       { type: 'phone', t0: 2.8, t1: 11.4, caption: '¿Quién es más probable que… *se quede dormido?*', img: 'dani-probable-oscuro.png', tap: { x: 310, y: 1420, at: 6.4 }, toast: { text: 'Bea, con 2 votos. Lo siento, Bea 😂', at: 8, icon: '🏆' }, confetti: 8.05 },
@@ -52,7 +52,7 @@ module.exports = [
     ],
   },
   {
-    id: 'apuesta-la-llegada', duration: 18, beatAt: 3,
+    id: 'apuesta-la-llegada', duration: 18, music: { style: 'funk', seed: 13 }, beatAt: 3,
     scenes: [
       { type: 'hook', t0: 0, t1: 3.2, lines: [{ text: '¿A qué hora', at: 0.05 }, { text: 'llegamos?', at: 0.4 }, { text: '*Apuesta.*', at: 0.85 }], emoji: { text: '⏱️', at: 1.5, top: 1000 } },
       { type: 'phone', t0: 3.2, t1: 8.8, caption: 'Cada uno apuesta *su hora de llegada.*', img: 'bea-koro-oscuro.png', tap: { x: 875, y: 1040, at: 5.4 }, ring: { x: 280, y: 760, w: 610, h: 200, at: 4.4, until: 6.8 }, toast: { text: 'Apuesta guardada: las 18:22', at: 7.3, icon: '🎯' } },
@@ -61,7 +61,7 @@ module.exports = [
     ],
   },
   {
-    id: 'te-bajas-antes', duration: 18, beatAt: 3.4,
+    id: 'te-bajas-antes', duration: 18, music: { style: 'dembow', seed: 17 }, beatAt: 3.4,
     scenes: [
       { type: 'hook', t0: 0, t1: 3.6, lines: [{ text: 'Te bajas a mitad', at: 0.05 }, { text: 'de camino…', at: 0.4 }, { text: '*¿y pagas lo mismo?*', at: 0.85 }], emoji: { text: '🤨', at: 1.6, top: 1050 } },
       { type: 'phone', t0: 3.6, t1: 9.6, caption: 'Tocas la pegatina *al bajarte.*', img: 'bea-bajar-oscuro.png', tap: { x: 585, y: 2175, at: 6.2 }, toast: { text: '¡Buen viaje! Pagarás solo tus km', at: 6.8, icon: '👋' } },
@@ -70,7 +70,7 @@ module.exports = [
     ],
   },
   {
-    id: 'el-conductor-no-toca-el-movil', duration: 16, beatAt: 3,
+    id: 'el-conductor-no-toca-el-movil', duration: 16, music: { style: 'trap', seed: 9 }, beatAt: 3,
     scenes: [
       { type: 'hook', t0: 0, t1: 3.2, lines: [{ text: 'Si conduces,', at: 0.05 }, { text: '*ni tocar el móvil.*', at: 0.5 }], emoji: { text: '🙌', at: 1.4, top: 980 } },
       { type: 'phone', t0: 3.2, t1: 12.2, caption: 'Le hablas a COPI: *«¿Cuánto falta?»*', img: 'conductor-oscuro.png', ring: { x: 50, y: 1240, w: 1070, h: 215, at: 4.4 }, toast: { text: '«Quedan 1 hora y 30 minutos. Llegamos a las 19:05.»', at: 7, icon: '🎙️' } },
@@ -78,7 +78,7 @@ module.exports = [
     ],
   },
   {
-    id: 'wrapped-del-viaje', duration: 20, beatAt: 2.4,
+    id: 'wrapped-del-viaje', duration: 20, music: { style: 'house', seed: 30 }, beatAt: 2.4,
     scenes: [
       { type: 'hook', t0: 0, t1: 2.6, lines: [{ text: 'El *Wrapped*', at: 0.05 }, { text: 'de nuestro viaje', at: 0.45 }], emoji: { text: '🎧', at: 1.1, top: 950 } },
       { type: 'phone', t0: 2.6, t1: 16.8, caption: 'Km, CO₂, la canción del viaje *y quién ganó.*', img: 'resumenfull-oscuro.png',
@@ -87,7 +87,7 @@ module.exports = [
     ],
   },
   {
-    id: 'nos-vamos-de-puente', duration: 17, beatAt: 0.2, bass: 98,
+    id: 'nos-vamos-de-puente', duration: 17, music: { style: 'dembow', seed: 2 }, beatAt: 0.2, bass: 98,
     scenes: [
       { type: 'hook', t0: 0, t1: 2.8, lines: [{ text: 'Nos vamos', at: 0.05 }, { text: '*de puente.*', at: 0.4 }], emoji: { text: '🧳🚗', at: 1, top: 950 } },
       { type: 'phone', t0: 2.8, t1: 5.2, caption: 'Pegatina *y dentro.*', img: 'anon-bienvenida-oscuro.png', tap: { x: 585, y: 1570, at: 4 } },
