@@ -64,13 +64,14 @@ function audio(v, out) {
       i++;
     }
   }
-  // Ritmo: bombo cada medio segundo, charles a contratiempo y un bajo suave.
-  args.push('-f', 'lavfi', '-i',
-    `aevalsrc='0.62*sin(2*PI*(45+110*exp(-28*mod(t,0.5)))*mod(t,0.5))*exp(-8*mod(t,0.5))+0.10*(2*random(0)-1)*exp(-70*mod(t+0.25,0.5))+0.06*sin(2*PI*${v.bass ?? 110}*t)*(0.5+0.5*sin(2*PI*0.5*t))':s=44100:d=${beatLen.toFixed(2)}`);
-  const bms = Math.round(beatAt * 1000);
-  parts.push(`[${i}]afade=t=in:d=0.4,afade=t=out:st=${(beatLen - 0.8).toFixed(2)}:d=0.8,adelay=${bms}|${bms},volume=0.8[beat]`);
+  // Música propia (music.py): intro filtrada y drop cuando entra la app.
+  const wav = path.join(OUT, `${v.id}.music.wav`);
+  execFileSync('python3', [path.join(__dirname, 'music.py'), v.music?.style ?? 'house', String(D), String(beatAt), wav, String(v.music?.seed ?? 7)]);
+  args.push('-i', wav);
+  parts.push(`[${i}]volume=0.6[beat]`);
   labels.push('[beat]');
-  const filter = `${parts.join(';')};${labels.join('')}amix=inputs=${labels.length}:normalize=0:duration=longest,apad=whole_dur=${D},atrim=0:${D},afade=t=out:st=${(D - 0.6).toFixed(2)}:d=0.6,alimiter=limit=0.9[aout]`;
+  void beatLen;
+  const filter = `${parts.join(';')};${labels.join('')}amix=inputs=${labels.length}:normalize=0:duration=longest,apad=whole_dur=${D},atrim=0:${D},afade=t=out:st=${(D - 0.6).toFixed(2)}:d=0.6,volume=4dB,alimiter=limit=0.9[aout]`;
   args.push('-filter_complex', filter, '-map', '[aout]', '-ac', '2', '-c:a', 'aac', '-b:a', '160k', out);
   execFileSync('ffmpeg', args);
 }
@@ -95,6 +96,24 @@ function audio(v, out) {
       `${shots.map((_, k) => `[${k}]`).join('')}hstack=inputs=${shots.length},scale=${Math.min(2400, 360 * shots.length)}:-1`, path.join(OUT, `hoja-${v.id}.png`)]);
     console.log('hoja', path.join(OUT, `hoja-${v.id}.png`));
     await browser.close();
+    return;
+  }
+  if (argv[0] === '--audio') {
+    // Solo cambia el sonido: reutiliza la imagen ya grabada en out/copi-<id>.mp4.
+    await browser.close();
+    const ids = argv.slice(1);
+    for (const v of ids.length ? VIDEOS.filter((x) => ids.includes(x.id)) : VIDEOS) {
+      const final = path.join(OUT, `copi-${v.id}.mp4`);
+      const snd = path.join(OUT, `${v.id}.m4a`);
+      const tmp = path.join(OUT, `${v.id}.tmp.mp4`);
+      audio(v, snd);
+      execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', final, '-i', snd, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'copy',
+        '-t', String(v.duration), '-movflags', '+faststart', tmp]);
+      fs.renameSync(tmp, final);
+      fs.rmSync(snd);
+      fs.rmSync(path.join(OUT, `${v.id}.music.wav`), { force: true });
+      console.log('ok', final);
+    }
     return;
   }
   const pick = argv.length ? VIDEOS.filter((v) => argv.includes(v.id)) : VIDEOS;
