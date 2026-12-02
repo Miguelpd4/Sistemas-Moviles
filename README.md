@@ -6,9 +6,25 @@ Trabajo de Sistemas Móviles (Universidad de Córdoba). COPI convierte un coche 
 - Planificación Scrum: [docs/planning.md](docs/planning.md) y actas en [docs/sprints/](docs/sprints/)
 - Pantallas de referencia: [docs/diseno/](docs/diseno/)
 
+## Qué hace
+
+- **Entrar sin registrarse**: tocar la pegatina NFC del coche (Android abre la app; iPhone, la web) o escanear el QR. Bienvenida, nombre y personaje, asiento y, si la sala es cerrada, espera de aprobación.
+- **Sala en vivo**: quién va en cada asiento y quién está conectado, copiloto que gestiona la sala, «Pedir parada» y «Bajarme del coche» tocando la pegatina.
+- **Música con YouTube dentro de COPI**: cola compartida, votos para saltar, turnos de DJ y control desde Música. Suena en el Modo conductor y nadie inicia sesión.
+- **Juegos**: salas de juego a las que se une quien quiere.
+  - Musicales: «Adivina la canción» (con las canciones del viaje o por géneros) y «¿Quién la ha puesto?».
+  - Del camino: Trivial geolocalizado, Cazamatrículas y Bingo de carretera.
+  - Otros: «¿Quién es más probable que…?» y «Kilómetro de oro».
+  - Ranking del viaje.
+- **Viaje**: GPS que mide la distancia, mapa en vivo con ruta y hora de llegada, el tiempo en el destino y modo demo sin coche.
+- **Modo conductor**: pantalla única y oscura con la llegada, el tiempo, los pasajeros, el QR y el botón «Hablar» para dar órdenes por voz.
+- **Gastos**: reparto por tramos (cada uno paga sus km, conductor incluido), peajes y parking con foto del ticket, pagos con PayPal.me o Bizum, y Cuentas con lo que debes y te deben.
+- **Recuerdos**: Resumen con CO₂ ahorrado, Wrapped musical y tarjeta para compartir; historial, estadísticas y muro de fotos que se borra a los 7 días.
+- **Notificaciones push** (Android): viaje terminado, turno de DJ y pagos pendientes.
+
 ## Stack
 
-React Native con Expo (SDK 58) y expo-router, TypeScript estricto, estilos con `StyleSheet` y los tokens de `src/theme/`, Supabase como backend (Auth anónimo y con email, Postgres con RLS, Realtime, Storage y Edge Functions).
+React Native con Expo (SDK 58) y expo-router, TypeScript estricto, estilos con `StyleSheet` y los tokens de `src/theme/`, Supabase como backend (Auth anónimo y con email, Postgres con RLS, Realtime, Storage, Edge Functions, pg_cron y pg_net). Integraciones sin clave: OpenStreetMap (Leaflet), OSRM, Nominatim, Open-Meteo, Wikipedia GeoSearch y la API de carburantes del Ministerio. Con clave: YouTube Data API v3 (en Supabase) y Firebase Cloud Messaging (notificaciones).
 
 ## Puesta en marcha
 
@@ -34,13 +50,23 @@ npx supabase link --project-ref <ref-del-proyecto>
 npx supabase db push
 ```
 
-4. Edge Functions (búsqueda de música en YouTube y precio del combustible). La clave de YouTube se crea como explica [docs/youtube-google-cloud.md](docs/youtube-google-cloud.md):
+4. Edge Functions:
+   - búsqueda de música en YouTube;
+   - precio del combustible;
+   - borrado de las fotos caducadas;
+   - notificaciones push.
+
+   La clave de YouTube se crea como explica [docs/youtube-google-cloud.md](docs/youtube-google-cloud.md), y el secreto de Firebase como explica [docs/notificaciones-push.md](docs/notificaciones-push.md):
 
 ```bash
 npx supabase secrets set YOUTUBE_API_KEY=<clave de la YouTube Data API v3>
 npx supabase functions deploy youtube-search
 npx supabase functions deploy fuel-price
+npx supabase functions deploy purge-memories --no-verify-jwt
+npx supabase functions deploy send-push --no-verify-jwt
 ```
+
+El secreto `FCM_SERVICE_ACCOUNT` (el JSON de la cuenta de servicio de Firebase) se pega en Supabase → Edge Functions → Secrets; no lo pongáis en la línea de comandos ni en el chat. Las tareas de pg_cron (borrado de recuerdos, recordatorio de deudas y cola de notificaciones) las crean las migraciones.
 
 Para trabajar en local (con Docker): `npx supabase start`, `npx supabase db reset` (aplica las migraciones) y `npm run test:db` (pruebas pgTAP de RLS y RPC). Después de cambiar el esquema, regenera los tipos: `npx supabase gen types typescript --local > src/types/database.ts`.
 
@@ -61,7 +87,9 @@ npm run android            # compila e instala en el móvil conectado
 npm start                  # el resto del tiempo basta con el servidor de desarrollo
 ```
 
-Hay que recompilar solo al añadir un paquete nativo o cambiar `app.config.ts`.
+Hay que recompilar solo al añadir un paquete nativo o cambiar `app.config.ts`. Para la versión que funciona sin ordenador (pruebas en coche y demo): `npx expo run:android --variant release --device`. Si compiláis en Windows, mirad la sección «Compilar en Windows» de [CLAUDE.md](CLAUDE.md).
+
+**Notificaciones push:** copia el `google-services.json` del proyecto de Firebase en la raíz (junto a `app.config.ts`) antes de compilar y recompila con `npx expo prebuild --clean`. Sin él la app funciona igual, pero no recibe notificaciones. Pasos completos en [docs/notificaciones-push.md](docs/notificaciones-push.md).
 
 **App Link (que la pegatina abra la app):**
 
@@ -78,6 +106,10 @@ En la app: *Mi coche* → crea tu cuenta y registra el coche → copia la URL de
 ### 7. Música con YouTube
 
 La música se busca en YouTube y suena dentro de COPI, en el Modo conductor, sin que nadie inicie sesión. Solo hace falta la clave de YouTube en los secretos de Supabase: [docs/youtube-google-cloud.md](docs/youtube-google-cloud.md). Hay una prueba técnica en *Perfil → Prueba de YouTube*.
+
+### 8. Sin coche
+
+Para enseñar COPI sin moverse: pon un destino en Viaje y, al iniciar, elige «Viaje de demostración». El coche recorre la ruta solo y todo funciona como en un viaje real.
 
 ## Scripts
 

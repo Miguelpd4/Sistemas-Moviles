@@ -81,9 +81,21 @@ El guion completo de pruebas en móviles reales (Spotify Premium, GPS en coche y
   - `adivina_cancion`, `turnos_dj` y `quien_la_puso` (14 de 14, el 19 nov) se han pasado contra el proyecto remoto dentro de una transacción que se deshace al acabar. Con Docker, `npm run test:db` las pasa todas en local.
 - `npm run typecheck` y `npm run lint` sin errores (19 nov): React Native 0.88 quitó `StyleSheet.absoluteFillObject` y `StyleSheet.NamedStyles`, y las reglas del React Compiler no dejan cambiar el estado nada más empezar un efecto. Las cargas usan promesas encadenadas y el estado que depende de una ronda, canción o usuario se guarda con su id, en vez de vaciarlo en un efecto.
 
+## Después del sprint
+
+- **Spotify se sustituyó por YouTube** (22 nov, #57 y #60): Spotify pedía Premium, tener su app abierta y un máximo de 5 cuentas. Ahora la música suena con YouTube dentro de COPI, en el Modo conductor, y nadie inicia sesión. Lo que arriba dice «Spotify» (S2-06, S2-10 y los juegos musicales) funciona hoy con YouTube.
+- Los juegos musicales se mejoraron el 1 de diciembre (#81, PR #82): «Adivina la canción» por géneros, 10 s exactos para responder con puntos por rapidez y salas de juego.
+
 ## Retrospectiva
 
+> Borrador con lo que se ve en el repositorio. El equipo lo confirma o lo cambia en la reunión.
+
 - Qué fue bien:
+  - Propuesta: todas las historias del sprint, incluidos los tres juegos musicales, llegaron a `main` el 18 de noviembre, una semana antes del cierre.
+  - Propuesta: pasar a un solo canal de Realtime por sala acabó con el error «cannot add postgres_changes callbacks after subscribe()».
 - Qué mejorar:
   - Propuesta: las PR encadenadas (#43 → #44 → #45) se fusionaron en sus ramas base después de que #43 entrara en `main`, y #21 y #20 no llegaron a `main` hasta la #46. Si se encadenan PR, fusionar de arriba abajo o cambiar la base a `main` antes de fusionar la de abajo.
+  - Propuesta: depender de Spotify Premium bloqueó las pruebas reales hasta que se cambió a YouTube; conviene validar antes las dependencias externas con una prueba técnica.
+  - Propuesta: falta la etiqueta `v0.2-sprint2` con el APK.
 - Una acción concreta para el Sprint 3:
+  - Propuesta: no encadenar PR y probar cada integración externa (YouTube, OSRM, Nominatim) en un móvil antes de construir encima.

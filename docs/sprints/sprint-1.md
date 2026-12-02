@@ -80,6 +80,13 @@ Cada historia pasa a *Hecho* cuando cumple sus criterios de aceptación en un m�
 
 ## Retrospectiva
 
+> Borrador con lo que se ve en el repositorio. El equipo lo confirma o lo cambia en la reunión.
+
 - Qué fue bien:
+  - Propuesta: la entrada por pegatina quedó completa en Android y en la web, con RLS y 52 pruebas pgTAP desde el principio (`nucleo_rls`, `nucleo_rpc` y `coche_modelo`).
+  - Propuesta: la web en Vercel estuvo publicada desde la primera semana, así que el iPhone pudo probarse con la pegatina real.
 - Qué mejorar:
+  - Propuesta: las pruebas técnicas de Spotify, GPS y carburantes se quedaron sin conclusiones (arriba siguen vacías). Spotify acabó descartándose en el Sprint 2 por necesitar Premium.
+  - Propuesta: el sprint creció con historias añadidas sobre la marcha (S1-11, S1-12 y S1-13) y la PR de cierre llegó el 18 de noviembre.
 - Una acción concreta para el Sprint 2:
+  - Propuesta: reservar un día de cada sprint para probar en móviles reales y apuntar las conclusiones aquí.
