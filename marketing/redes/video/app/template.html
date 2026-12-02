@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: Inter; font-weight: 400; src: url(fonts/Inter-Regular.otf); }
+  @font-face { font-family: Inter; font-weight: 500; src: url(fonts/Inter-Medium.otf); }
+  @font-face { font-family: Inter; font-weight: 600; src: url(fonts/Inter-SemiBold.otf); }
+  @font-face { font-family: Inter; font-weight: 700; src: url(fonts/Inter-Bold.otf); }
+  @font-face { font-family: Display; font-weight: 900; src: url(fonts/InterDisplay-Black.otf); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1080px; height: 1920px; overflow: hidden; background: #0B0D10; color: #F3F1EC; font-family: Inter, sans-serif; }
+  .layer { position: absolute; inset: 0; opacity: 0; }
+  .o { color: #FF6B1A; }
+  .road { position: absolute; left: 90px; top: 196px; width: 64px; height: 12px; border-radius: 6px; background: #FF6B1A; }
+  .hook { position: absolute; left: 90px; right: 90px; top: 250px; font-family: Display; font-weight: 900; font-size: 100px; line-height: 1.03; letter-spacing: -3px; }
+  .hook .line { display: block; opacity: 0; }
+  .emoji { position: absolute; left: 0; right: 0; text-align: center; font-size: 260px; opacity: 0; }
+  .chat { position: absolute; left: 90px; right: 90px; top: 800px; display: flex; flex-direction: column; gap: 26px; }
+  .bubble { align-self: flex-start; max-width: 800px; padding: 28px 38px; border-radius: 40px 40px 40px 10px; background: #1C2027; border: 2px solid #2A2F38; font-size: 48px; font-weight: 500; opacity: 0; transform-origin: left bottom; }
+  .bubble.me { align-self: flex-end; border-radius: 40px 40px 10px 40px; background: #3A1C0B; border-color: #6B3410; transform-origin: right bottom; }
+  .who { display: block; font-size: 30px; font-weight: 700; color: #8E95A3; margin-bottom: 6px; }
+  .seen { align-self: flex-end; font-size: 34px; color: #8E95A3; font-weight: 600; opacity: 0; }
+  .count { position: absolute; left: 0; right: 0; top: 820px; text-align: center; font-family: Display; font-weight: 900; font-size: 420px; color: #FF6B1A; line-height: 1; }
+  .cap { position: absolute; left: 80px; right: 80px; top: 120px; font-family: Display; font-weight: 900; font-size: 76px; line-height: 1.04; letter-spacing: -2px; }
+  .phone { position: absolute; left: 50%; top: 400px; width: 640px; height: 1385px; margin-left: -320px; border-radius: 76px; background: #000; border: 14px solid #23262D; box-shadow: 0 0 0 3px #3A3F48; overflow: hidden; }
+  .screen { position: absolute; left: 0; top: 0; width: 612px; height: 1357px; overflow: hidden; border-radius: 62px; }
+  .screen img { position: absolute; left: 0; top: 0; width: 612px; }
+  .notch { position: absolute; top: 18px; left: 50%; width: 170px; height: 46px; margin-left: -85px; border-radius: 30px; background: #000; z-index: 3; }
+  .ring { position: absolute; border: 7px solid #FF6B1A; border-radius: 26px; opacity: 0; z-index: 2; }
+  .tap { position: absolute; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 60px; background: rgba(255,255,255,.35); border: 5px solid #fff; opacity: 0; z-index: 4; }
+  .toast { position: absolute; left: 40px; right: 40px; top: 90px; padding: 30px 34px; border-radius: 30px; background: #F3F1EC; color: #0B0D10; font-size: 38px; font-weight: 700; display: flex; gap: 20px; align-items: center; opacity: 0; z-index: 5; line-height: 1.2; }
+  .toast i { flex: none; display: inline-flex; width: 64px; height: 64px; border-radius: 32px; background: #2FBF71; color: #fff; font-style: normal; align-items: center; justify-content: center; font-size: 38px; }
+  .confetti { position: absolute; width: 18px; height: 30px; border-radius: 4px; opacity: 0; z-index: 6; }
+  .end { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 0 80px; gap: 40px; }
+  .end img { width: 300px; height: 300px; border-radius: 70px; }
+  .end h1 { font-family: Display; font-weight: 900; font-size: 124px; line-height: 1; letter-spacing: -4px; }
+  .end p { font-size: 46px; color: #B5B7BC; line-height: 1.3; }
+  .pill { display: inline-block; padding: 34px 56px; border-radius: 80px; background: #FF6B1A; color: #0B0D10; font-size: 52px; font-weight: 700; }
+  .tag { position: absolute; left: 0; right: 0; bottom: 120px; text-align: center; font-size: 34px; color: #8E95A3; font-weight: 600; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+const CONFIG = window.CONFIG;
+const SCALE = 612 / 1170; // de la captura (1170 px de ancho) a la pantalla del móvil
+const clamp = (x) => Math.max(0, Math.min(1, x));
+const ease = (x) => 1 - Math.pow(1 - clamp(x), 3);
+const inout = (x) => { x = clamp(x); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+const back = (x) => { x = clamp(x); const c = 1.70158; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+const span = (t, a, b) => clamp((t - a) / (b - a));
+const h = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; };
+const rich = (s) => s.replace(/\*(.+?)\*/g, '<span class="o">$1</span>');
+const root = document.getElementById('root');
+const COLORS = ['#FF6B1A', '#2FBF71', '#7C5CFF', '#38BDF8', '#F3F1EC', '#FFC95C'];
+
+const built = CONFIG.scenes.map((s, si) => {
+  const layer = h('div', 'layer' + (s.type === 'end' ? ' end' : ''));
+  root.appendChild(layer);
+  const b = { s, layer };
+  if (s.type === 'hook') {
+    layer.appendChild(h('div', 'road'));
+    const hook = h('div', 'hook');
+    b.lines = s.lines.map((l) => { const e = h('span', 'line', rich(l.text)); hook.appendChild(e); return { e, at: l.at }; });
+    layer.appendChild(hook);
+    if (s.bubbles) {
+      const chat = h('div', 'chat');
+      if (s.chatTop) chat.style.top = s.chatTop + 'px';
+      b.bubbles = s.bubbles.map((x) => { const e = h('div', 'bubble' + (x.me ? ' me' : ''), (x.who ? `<span class="who">${x.who}</span>` : '') + x.text); chat.appendChild(e); return { e, at: x.at }; });
+      if (s.seen) { b.seen = h('div', 'seen', s.seen.text); chat.appendChild(b.seen); }
+      layer.appendChild(chat);
+    }
+    if (s.emoji) { b.emoji = h('div', 'emoji', s.emoji.text); b.emoji.style.top = (s.emoji.top || 900) + 'px'; layer.appendChild(b.emoji); }
+    if (s.countdown) { b.count = h('div', 'count', ''); layer.appendChild(b.count); }
+  }
+  if (s.type === 'phone') {
+    layer.appendChild(h('div', 'cap', rich(s.caption)));
+    const phone = h('div', 'phone'); b.phone = phone;
+    phone.appendChild(h('div', 'notch'));
+    const screen = h('div', 'screen'); const img = h('img'); img.src = 'img/' + s.img; screen.appendChild(img); phone.appendChild(screen); b.img = img;
+    if (s.ring) { b.ring = h('div', 'ring'); Object.assign(b.ring.style, { left: s.ring.x * SCALE + 'px', top: s.ring.y * SCALE + 'px', width: s.ring.w * SCALE + 'px', height: s.ring.h * SCALE + 'px' }); phone.appendChild(b.ring); }
+    if (s.tap) { b.tap = h('div', 'tap'); phone.appendChild(b.tap); }
+    if (s.toast) { b.toast = h('div', 'toast', `<i>${s.toast.icon || '✓'}</i><span>${s.toast.text}</span>`); phone.appendChild(b.toast); }
+    layer.appendChild(phone);
+    if (s.confetti !== undefined) {
+      b.conf = [];
+      for (let i = 0; i < 46; i++) {
+        const d = h('div', 'confetti'); d.style.background = COLORS[i % COLORS.length]; layer.appendChild(d);
+        const r = (n) => { const x = Math.sin((i + si * 7) * 12.9898 + n * 78.233) * 43758.5453; return x - Math.floor(x); };
+        b.conf.push({ el: d, x: 540 + (r(1) - 0.5) * 300, vx: (r(2) - 0.5) * 1300, vy: -900 - r(3) * 900, rot: r(4) * 720 });
+      }
+    }
+  }
+  if (s.type === 'end') {
+    const img = h('img'); img.src = 'img/copi-icono-app.svg'; layer.appendChild(img); b.logo = img;
+    layer.appendChild(h('h1', '', rich(s.title || 'Toca. Sube.<br>*Viaja.*')));
+    if (s.sub) layer.appendChild(h('p', '', s.sub));
+    b.pill = h('span', 'pill', s.pill || 'copi-navy.vercel.app'); layer.appendChild(b.pill);
+    layer.appendChild(h('div', 'tag', s.tag || 'Pruébalo gratis desde el navegador · Sin registrarte'));
+  }
+  return b;
+});
+
+function visible(b, t) {
+  const { t0, t1 } = b.s;
+  const f = b.s.fade ?? 0.25;
+  const v = Math.min(span(t, t0, t0 + f), 1 - span(t, t1 - f, t1));
+  b.layer.style.opacity = t < t0 || t > t1 ? 0 : v;
+  return t >= t0 && t <= t1;
+}
+
+window.render = (t) => {
+  for (const b of built) {
+    if (!visible(b, t)) continue;
+    const s = b.s;
+    if (s.type === 'hook') {
+      b.lines.forEach(({ e, at }) => { const p = span(t, at, at + 0.35); e.style.opacity = ease(p); e.style.transform = `translateY(${(1 - ease(p)) * 40}px)`; });
+      (b.bubbles || []).forEach(({ e, at }) => { const p = span(t, at, at + 0.28); e.style.opacity = clamp(p * 2); e.style.transform = `scale(${0.6 + 0.4 * back(p)})`; });
+      if (b.seen) b.seen.style.opacity = ease(span(t, s.seen.at, s.seen.at + 0.25));
+      if (b.emoji) { const p = span(t, s.emoji.at, s.emoji.at + 0.35); b.emoji.style.opacity = clamp(p * 2); b.emoji.style.transform = `scale(${0.4 + 0.6 * back(p)}) rotate(${Math.sin(t * 6) * 6}deg)`; }
+      if (b.count) {
+        const { from, at, step } = s.countdown;
+        const k = Math.floor((t - at) / step);
+        const n = from - k;
+        b.count.textContent = t < at ? '' : n > 0 ? String(n) : '¡Ya!';
+        const f = ((t - at) / step) % 1;
+        b.count.style.transform = `scale(${1.25 - 0.25 * ease(f * 3)})`;
+        b.count.style.opacity = t < at ? 0 : 1;
+      }
+    }
+    if (s.type === 'phone') {
+      const enter = ease(span(t, s.t0, s.t0 + 0.55));
+      b.phone.style.transform = s.enter === 'fade' ? '' : `translateY(${(1 - enter) * 500}px)`;
+      let y = 0;
+      for (const sc of s.scroll || []) y += (sc.to - (sc.from ?? 0)) * inout(span(t, sc.at, sc.at + (sc.dur ?? 1.2)));
+      const base = (s.scroll && s.scroll[0] && s.scroll[0].from) || 0;
+      const offset = -(base + y) * SCALE;
+      b.img.style.transform = `translateY(${offset}px)`;
+      if (b.ring) {
+        b.ring.style.opacity = span(t, s.ring.at, s.ring.at + 0.3) * (1 - span(t, s.ring.until ?? s.t1, (s.ring.until ?? s.t1) + 0.3));
+        b.ring.style.transform = `translateY(${offset}px) scale(${1 + 0.04 * Math.sin(t * 8)})`;
+      }
+      if (b.tap) {
+        const tp = span(t, s.tap.at, s.tap.at + 0.4);
+        b.tap.style.left = s.tap.x * SCALE + 'px';
+        b.tap.style.top = s.tap.y * SCALE + offset + 'px';
+        b.tap.style.opacity = tp > 0 && tp < 1 ? 1 - tp : 0;
+        b.tap.style.transform = `scale(${0.5 + tp})`;
+      }
+      if (b.toast) {
+        const tt = back(span(t, s.toast.at, s.toast.at + 0.35));
+        b.toast.style.opacity = clamp(span(t, s.toast.at, s.toast.at + 0.2));
+        b.toast.style.transform = `translateY(${(1 - tt) * -80}px)`;
+      }
+      if (b.conf) {
+        const ct = t - s.confetti;
+        b.conf.forEach((c) => {
+          if (ct < 0) { c.el.style.opacity = 0; return; }
+          const x = c.x + c.vx * ct, yy = 900 + c.vy * ct + 1500 * ct * ct;
+          c.el.style.opacity = 1 - span(ct, 1.6, 2.2);
+          c.el.style.transform = `translate(${x}px, ${yy}px) rotate(${c.rot + ct * 540}deg)`;
+        });
+      }
+    }
+    if (s.type === 'end') {
+      const k = back(span(t, s.t0 + 0.1, s.t0 + 0.6));
+      b.logo.style.transform = `scale(${0.6 + 0.4 * k})`;
+      b.pill.style.transform = `scale(${1 + 0.03 * Math.sin(t * 6)})`;
+    }
+  }
+};
+window.render(0);
+</script>
+</body>
+</html>
