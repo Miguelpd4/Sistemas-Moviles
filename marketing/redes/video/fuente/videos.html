@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>COPI · vídeos</title>
+<style>html,body{margin:0;background:#0B0D10}canvas{display:block}</style>
+</head><body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+/* Vídeos de COPI para TikTok, dibujados en un canvas (1080 × 1920, 30 fps).
+   Cada vídeo es una función draw(t) pura: el mismo t da siempre el mismo fotograma.
+   ?v=<nombre>&t=<segundos> enseña un fotograma; record() lo graba entero con MediaRecorder. */
+
+const W = 1080, H = 1920, FPS = 30;
+const C = {
+  bg: '#0B0D10', surface: '#14171C', raised: '#1A1E24', strong: '#252A32',
+  text: '#F4F3F0', text2: '#A7ABB3', text3: '#80858E',
+  primary: '#FF6B1A', primaryText: '#FF8A4C', onPrimary: '#160B04', primarySoft: '#2E1A0F',
+  border: '#232831', borderStrong: '#363C46', control: '#666D78',
+  violet: '#9B6BFF', teal: '#2EC4B6', blue: '#4C8DFF', green: '#3FD18A', greenSoft: '#11291D', pink: '#FF5C9A',
+};
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+
+// ---------- utilidades ----------
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const seg = (t, a, b) => clamp((t - a) / (b - a));
+const outCubic = (x) => 1 - Math.pow(1 - x, 3);
+const inOutCubic = (x) => (x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+const outBack = (x) => { const c1 = 1.5, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
+const lerp = (a, b, x) => a + (b - a) * x;
+const euros = (v) => v.toFixed(2).replace('.', ',') + ' €';
+
+function font(weight, size, family = 'Inter') { ctx.font = `${weight} ${size}px ${family}`; }
+function text(str, x, y, { size = 60, weight = 400, family = 'Inter', color = C.text, align = 'left', alpha = 1, spacing = 0 } = {}) {
+  ctx.save(); ctx.globalAlpha *= alpha; font(weight, size, family); ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = 'alphabetic';
+  if (spacing) ctx.letterSpacing = spacing + 'px';
+  ctx.fillText(str, x, y); ctx.restore();
+}
+/** Línea con trozos de distinto color: [['¿Cuánto ', C.text], ['te debo', C.primary]] */
+function richLine(parts, x, y, { size, weight = 800, family = 'Display', align = 'left', alpha = 1, spacing = -0.03 } = {}) {
+  ctx.save(); ctx.globalAlpha *= alpha; font(weight, size, family); ctx.letterSpacing = (spacing * size) + 'px'; ctx.textBaseline = 'alphabetic';
+  const widths = parts.map(([s]) => ctx.measureText(s).width); const total = widths.reduce((a, b) => a + b, 0);
+  let cx = align === 'center' ? x - total / 2 : x;
+  parts.forEach(([s, col], i) => { ctx.fillStyle = col; ctx.textAlign = 'left'; ctx.fillText(s, cx, y); cx += widths[i]; });
+  ctx.restore();
+}
+function rrect(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
+function fillRR(x, y, w, h, r, color, alpha = 1) { ctx.save(); ctx.globalAlpha *= alpha; rrect(x, y, w, h, r); ctx.fillStyle = color; ctx.fill(); ctx.restore(); }
+function strokeRR(x, y, w, h, r, color, lw = 3, alpha = 1, dash = null) { ctx.save(); ctx.globalAlpha *= alpha; rrect(x, y, w, h, r); ctx.strokeStyle = color; ctx.lineWidth = lw; if (dash) ctx.setLineDash(dash); ctx.stroke(); ctx.restore(); }
+function circle(x, y, r, color, alpha = 1) { ctx.save(); ctx.globalAlpha *= alpha; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = color; ctx.fill(); ctx.restore(); }
+function withAlpha(a, fn) { ctx.save(); ctx.globalAlpha *= a; fn(); ctx.restore(); }
+function scaled(cx, cy, s, fn) { ctx.save(); ctx.translate(cx, cy); ctx.scale(s, s); ctx.translate(-cx, -cy); fn(); ctx.restore(); }
+
+// ---------- marca ----------
+const ROAD = new Path2D('M692 297.5 A280 280 0 1 0 692 726.5');
+/** La C de carretera en un cuadrado de lado `size` con esquina (x, y). `cut` = color del fondo (las rayas). */
+function road(x, y, size, color, cut) {
+  const k = size / 1136; ctx.save(); ctx.translate(x + 118 * k, y + 56 * k); ctx.scale(k, k);
+  ctx.lineWidth = 200; ctx.strokeStyle = color; ctx.lineCap = 'butt'; ctx.stroke(ROAD);
+  ctx.lineWidth = 28; ctx.strokeStyle = cut; ctx.lineCap = 'round'; ctx.setLineDash([66, 75.2]); ctx.lineDashOffset = 103.6; ctx.stroke(ROAD);
+  ctx.restore();
+}
+function appIcon(cx, cy, size, alpha = 1) {
+  withAlpha(alpha, () => { fillRR(cx - size / 2, cy - size / 2, size, size, size * 0.24, C.primary); road(cx - size / 2, cy - size / 2, size, C.surface, C.primary); });
+}
+/** «copi» con la raya de la i. */
+function wordmark(cx, baseline, size, color = C.text, alpha = 1) {
+  ctx.save(); ctx.globalAlpha *= alpha; font(900, size, 'Display'); ctx.letterSpacing = (-0.045 * size) + 'px';
+  const wCop = ctx.measureText('cop').width, wI = ctx.measureText('ı').width, total = wCop + wI;
+  const x0 = cx - total / 2; ctx.fillStyle = color; ctx.textAlign = 'left'; ctx.fillText('copı', x0, baseline);
+  const iCenter = x0 + wCop + wI / 2 + 0.02 * size;
+  fillRR(iCenter - 0.15 * size, baseline - 0.83 * size, 0.3 * size, 0.12 * size, 0.06 * size, C.primary);
+  ctx.restore();
+}
+function sticker(cx, cy, r, { pulse = 0, alpha = 1 } = {}) {
+  withAlpha(alpha, () => {
+    for (let i = 0; i < 2; i++) {
+      const p = (pulse + i * 0.5) % 1; circle(cx, cy, r * (1 + p * 0.9), C.primary, (1 - p) * 0.28);
+    }
+    circle(cx, cy, r * 1.12, C.primarySoft); circle(cx, cy, r, C.primary);
+    road(cx - r * 0.78, cy - r * 0.78, r * 1.56, C.surface, C.primary);
+  });
+}
+function roadMarkOverline(label, x, y, alpha = 1) {
+  withAlpha(alpha, () => { fillRR(x, y - 22, 64, 10, 5, C.primary); text(label.toUpperCase(), x + 88, y - 8, { size: 34, weight: 600, color: C.text2, spacing: 5 }); });
+}
+
+function endCard(t, start) {
+  const a = seg(t, start, start + 0.5);
+  if (a <= 0) return;
+  ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = C.bg; ctx.fillRect(0, 0, W, H); ctx.restore();
+  const pop = outBack(seg(t, start + 0.1, start + 0.7));
+  scaled(540, 640, pop, () => appIcon(540, 640, 300));
+  wordmark(540, 960, 170, C.text, seg(t, start + 0.4, start + 0.9));
+  text('Toca. Sube. Viaja.', 540, 1060, { size: 64, weight: 800, family: 'Display', align: 'center', color: C.text2, alpha: seg(t, start + 0.6, start + 1.1) });
+  const b = outCubic(seg(t, start + 0.9, start + 1.4));
+  withAlpha(b, () => {
+    fillRR(540 - 330, 1150 + (1 - b) * 30, 660, 120, 60, C.primary);
+    text('copi-navy.vercel.app', 540, 1230 + (1 - b) * 30, { size: 48, weight: 700, color: C.onPrimary, align: 'center' });
+  });
+}
+
+/** Leyenda de paso arriba («1 · Toca la pegatina»). */
+function stepCaption(t, a, b, label) {
+  const inA = outCubic(seg(t, a, a + 0.35)), outA = 1 - seg(t, b - 0.25, b);
+  const al = Math.min(inA, outA); if (al <= 0) return;
+  richLine([[label, C.text]], 540, 300 + (1 - inA) * 30, { size: 76, align: 'center', alpha: al });
+}
+
+// ---------- móvil ----------
+const PH = { x: 290, y: 430, w: 500, h: 1020, r: 70 };
+function phone(dy, drawScreen) {
+  const { x, y, w, h, r } = PH; const Y = y + dy;
+  fillRR(x - 14, Y - 14, w + 28, h + 28, r + 14, C.strong);
+  fillRR(x, Y, w, h, r, C.bg);
+  ctx.save(); rrect(x, Y, w, h, r); ctx.clip(); ctx.translate(x, Y); drawScreen(); ctx.restore();
+  fillRR(x + w / 2 - 60, Y + 22, 120, 30, 15, '#000');
+}
+/** Dentro de la pantalla (0,0)–(500,1020). */
+function scrButton(label, y, alpha = 1, color = C.primary, textColor = C.onPrimary) {
+  withAlpha(alpha, () => { fillRR(40, y, 420, 96, 48, color); text(label, 250, y + 62, { size: 36, weight: 700, color: textColor, align: 'center' }); });
+}
+function plate(cx, cy, code, s = 1) {
+  const w = 300 * s, h = 76 * s, x = cx - w / 2, y = cy - h / 2;
+  fillRR(x, y, w, h, 10 * s, '#fff'); strokeRR(x, y, w, h, 10 * s, '#111', 4 * s);
+  fillRR(x + 2 * s, y + 2 * s, 46 * s, h - 4 * s, 8 * s, '#1D4ED8');
+  text('E', x + 25 * s, y + h - 14 * s, { size: 26 * s, weight: 900, family: 'Display', color: '#fff', align: 'center' });
+  text(code, x + 48 * s + (w - 48 * s) / 2, y + h - 18 * s, { size: 50 * s, weight: 800, family: 'Display', color: '#111', align: 'center' });
+}
+function avatar(cx, cy, r, color, letter, alpha = 1, letterColor = '#fff') {
+  withAlpha(alpha, () => { circle(cx, cy, r, color); text(letter, cx, cy + r * 0.36, { size: r * 1.0, weight: 800, family: 'Display', color: letterColor, align: 'center' }); });
+}
+
+// =====================================================================
+// V1 · «No toques esta pegatina» (10 s)
+// =====================================================================
+function v1(t) {
+  ctx.fillStyle = C.bg; ctx.fillRect(0, 0, W, H);
+  // Titular
+  const h1 = outCubic(seg(t, 0.1, 0.6)), h2 = outCubic(seg(t, 0.45, 0.95));
+  const titleOut = 1 - seg(t, 4.6, 4.9);
+  richLine([['No toques', C.text]], 540, 330 + (1 - h1) * 40, { size: 120, align: 'center', alpha: h1 * titleOut });
+  richLine([['esta ', C.text], ['pegatina.', C.primary]], 540, 470 + (1 - h2) * 40, { size: 120, align: 'center', alpha: h2 * titleOut });
+  // Pegatina con latido
+  const sA = outBack(seg(t, 0.8, 1.4));
+  const shake = t > 3.2 && t < 4.4 ? Math.sin(t * 60) * 6 * (1 - seg(t, 3.2, 4.4)) : 0;
+  if (t < 4.95) scaled(540, 900, sA, () => sticker(540 + shake, 900, 170, { pulse: t * 0.8 }));
+  // Móvil que se acerca desde abajo
+  const approach = inOutCubic(seg(t, 1.8, 4.6));
+  if (t < 4.95) {
+    const py = lerp(2000, 1060, approach);
+    withAlpha(seg(t, 1.8, 2.1), () => {
+      fillRR(390 - 12, py - 12, 300 + 24, 600 + 24, 60, C.strong); fillRR(390, py, 300, 600, 48, C.surface);
+      fillRR(540 - 40, py + 16, 80, 20, 10, '#000');
+      text('Acércalo…', 540, py + 330, { size: 34, weight: 600, color: C.text2, align: 'center' });
+    });
+    // Aviso que tiembla
+    const warn = seg(t, 2.6, 2.9) * (1 - seg(t, 4.4, 4.6));
+    text('¡Que no!', 540 + shake * 1.5, 650, { size: 72, weight: 800, family: 'Display', color: C.primary, align: 'center', alpha: warn });
+  }
+  // Toque: destello naranja con ondas
+  const flash = seg(t, 4.6, 4.8) * (1 - seg(t, 4.95, 5.6));
+  if (flash > 0) {
+    ctx.save(); ctx.globalAlpha = flash; ctx.fillStyle = C.primary; ctx.fillRect(0, 0, W, H); ctx.restore();
+  }
+  if (t >= 4.7 && t < 6) {
+    const p = seg(t, 4.7, 6);
+    for (let i = 0; i < 3; i++) { const q = clamp(p * 1.4 - i * 0.18); ctx.save(); ctx.globalAlpha = (1 - q) * 0.9; ctx.beginPath(); ctx.arc(540, 900, 120 + q * 900, 0, Math.PI * 2); ctx.strokeStyle = C.text; ctx.lineWidth = 14; ctx.stroke(); ctx.restore(); }
+  }
+  // Remate
+  const r1 = outCubic(seg(t, 5.5, 5.9)), r2 = outCubic(seg(t, 6.2, 6.7));
+  const rOut = 1 - seg(t, 7.8, 8.1);
+  richLine([['Demasiado tarde.', C.text]], 540, 760 + (1 - r1) * 40, { size: 104, align: 'center', alpha: r1 * rOut });
+  richLine([['Ya estás ', C.text], ['dentro', C.primary]], 540, 960 + (1 - r2) * 40, { size: 104, align: 'center', alpha: r2 * rOut });
+  richLine([['del coche.', C.text]], 540, 1080 + (1 - r2) * 40, { size: 104, align: 'center', alpha: r2 * rOut });
+  text('Música, juegos y cuentas claras', 540, 1230, { size: 46, color: C.text2, align: 'center', alpha: seg(t, 6.8, 7.2) * rOut });
+  endCard(t, 8.0);
+}
+
+// =====================================================================
+// V2 · «Así se entra en un coche con COPI» (17 s)
+// =====================================================================
+function v2(t) {
+  ctx.fillStyle = C.bg; ctx.fillRect(0, 0, W, H);
+  // Gancho
+  const hOut = 1 - seg(t, 2.0, 2.3);
+  const a1 = outCubic(seg(t, 0.1, 0.5)), a2 = outCubic(seg(t, 0.4, 0.8)), a3 = outCubic(seg(t, 0.7, 1.1));
+  richLine([['Así se entra', C.text]], 540, 760 + (1 - a1) * 40, { size: 116, align: 'center', alpha: a1 * hOut });
+  richLine([['en un coche', C.text]], 540, 890 + (1 - a2) * 40, { size: 116, align: 'center', alpha: a2 * hOut });
+  richLine([['con ', C.text], ['COPI', C.primary]], 540, 1020 + (1 - a3) * 40, { size: 116, align: 'center', alpha: a3 * hOut });
+  text('Sin registrarte. Sin contraseñas.', 540, 1140, { size: 46, color: C.text2, align: 'center', alpha: seg(t, 1.1, 1.4) * hOut });
+  if (t < 2.0) return;
+
+  const enter = outCubic(seg(t, 2.2, 2.9));
+  const dy = (1 - enter) * 1300;
+  stepCaption(t, 2.3, 4.6, '1 · Toca la pegatina');
+  stepCaption(t, 4.6, 7.6, '2 · Nombre y personaje');
+  stepCaption(t, 7.6, 10.6, '3 · Elige asiento');
+  stepCaption(t, 10.6, 14.2, '¡Ya estás dentro!');
+
+  // Pegatina arriba del móvil en el paso 1
+  const stA = seg(t, 2.4, 2.7) * (1 - seg(t, 4.2, 4.5));
+  const touchLift = -inOutCubic(seg(t, 2.9, 3.6)) * 120 + inOutCubic(seg(t, 3.6, 4.3)) * 120;
+
+  if (t < 14.2) phone(dy + 60 + touchLift, () => {
+    // 1 · pantalla apagada hasta el toque; luego bienvenida
+    const on = seg(t, 3.55, 3.75);
+    if (t < 4.6) {
+      withAlpha(1 - on, () => text('Acerca el móvil', 250, 520, { size: 32, weight: 600, color: C.text3, align: 'center' }));
+      if (on > 0) withAlpha(on, () => {
+        text('ESTÁS EN EL COCHE DE', 250, 300, { size: 24, weight: 600, color: C.text2, align: 'center', spacing: 3 });
+        text('Lucía', 250, 400, { size: 96, weight: 800, family: 'Display', align: 'center' });
+        plate(250, 500, '4821 COP', 1);
+        scrButton('Entrar', 860, 1);
+      });
+      // onda del toque
+      if (t > 3.55 && t < 4.3) { const q = seg(t, 3.55, 4.3); ctx.save(); ctx.globalAlpha = 1 - q; ctx.beginPath(); ctx.arc(250, 0, 100 + q * 900, 0, Math.PI * 2); ctx.strokeStyle = C.primary; ctx.lineWidth = 10; ctx.stroke(); ctx.restore(); }
+      return;
+    }
+    // 2 · nombre y personaje
+    if (t < 7.6) {
+      const k = outCubic(seg(t, 4.6, 5.0)); ctx.translate((1 - k) * 500, 0);
+      text('¿Cómo te llamas?', 40, 210, { size: 44, weight: 800, family: 'Display' });
+      strokeRR(40, 250, 420, 100, 24, C.primary, 4);
+      const typed = 'Dani'.slice(0, Math.floor(seg(t, 5.0, 5.8) * 4.999));
+      text(typed, 70, 316, { size: 40, weight: 600 });
+      if (Math.floor(t * 2.5) % 2 === 0 && t < 6.2) { font(600, 40); fillRR(72 + ctx.measureText(typed).width, 278, 4, 46, 2, C.primary); }
+      text('Elige personaje', 40, 450, { size: 30, weight: 600, color: C.text2 });
+      const cols = [C.violet, C.teal, C.blue, C.pink, C.green, '#FFB627'];
+      const pick = t > 6.4 ? 0 : -1;
+      cols.forEach((col, i) => {
+        const cx = 95 + (i % 3) * 155, cy = 560 + Math.floor(i / 3) * 160;
+        const pop = i === pick ? 1 + 0.12 * Math.sin(seg(t, 6.4, 6.8) * Math.PI) : 1;
+        scaled(cx, cy, pop, () => avatar(cx, cy, 58, col, i === 0 ? 'D' : ''));
+        if (i === pick) { ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, 70, 0, Math.PI * 2); ctx.strokeStyle = C.primary; ctx.lineWidth = 7; ctx.stroke(); ctx.restore(); }
+      });
+      scrButton('Seguir', 860, t > 6.6 ? 1 : 0.35);
+      if (t > 7.0 && t < 7.4) withAlpha(1 - seg(t, 7.0, 7.4), () => circle(250, 908, 40 + seg(t, 7.0, 7.4) * 140, C.text, 0.25));
+      return;
+    }
+    // 3 · asiento
+    if (t < 10.6) {
+      const k = outCubic(seg(t, 7.6, 8.0)); ctx.translate((1 - k) * 500, 0);
+      text('Elige asiento', 40, 210, { size: 44, weight: 800, family: 'Display' });
+      // coche visto desde arriba
+      fillRR(110, 270, 280, 560, 120, C.surface); strokeRR(110, 270, 280, 560, 120, C.borderStrong, 4);
+      fillRR(150, 330, 200, 70, 30, C.raised);
+      const seats = [[185, 480, 'L', C.primary, true], [315, 480, '', null, false], [185, 650, 'M', C.teal, true], [315, 650, '', null, false]];
+      const chosen = t > 8.9;
+      seats.forEach(([sx, sy, l, col, taken], i) => {
+        if (taken) { fillRR(sx - 50, sy - 55, 100, 110, 26, col); text(l, sx, sy + 18, { size: 50, weight: 800, family: 'Display', align: 'center', color: col === C.primary ? C.onPrimary : '#fff' }); }
+        else if (i === 3 && chosen) { const p = outBack(seg(t, 8.9, 9.3)); scaled(sx, sy, p, () => { fillRR(sx - 50, sy - 55, 100, 110, 26, C.violet); text('D', sx, sy + 18, { size: 50, weight: 800, family: 'Display', align: 'center', color: '#fff' }); }); }
+        else strokeRR(sx - 50, sy - 55, 100, 110, 26, C.control || '#666D78', 4, 1, [14, 10]);
+      });
+      text('Conduce Lucía', 250, 890, { size: 26, color: C.text2, align: 'center' });
+      scrButton('Subir al coche', 920, chosen ? 1 : 0.35);
+      return;
+    }
+    // 4 · sala
+    const k = outCubic(seg(t, 10.6, 11.0)); ctx.translate((1 - k) * 500, 0);
+    circle(52, 196, 10, C.green);
+    text('EN DIRECTO', 74, 206, { size: 24, weight: 600, color: C.text2, spacing: 3 });
+    text('Sala', 40, 290, { size: 64, weight: 800, family: 'Display' });
+    const rows = [['Lucía', 'Conduce', C.primary, 'L', 10.7], ['Marta', 'Copiloto', C.teal, 'M', 10.8], ['Dani', 'Acaba de subir', C.violet, 'D', 11.4]];
+    rows.forEach(([n, role, col, l, at], i) => {
+      const a = outCubic(seg(t, at, at + 0.4)); const y = 340 + i * 130;
+      withAlpha(a, () => {
+        fillRR(30 + (1 - a) * 60, y, 440, 110, 28, C.surface);
+        avatar(95 + (1 - a) * 60, y + 55, 36, col, l, 1, col === C.primary ? C.onPrimary : '#fff');
+        text(n, 150 + (1 - a) * 60, y + 50, { size: 34, weight: 700 });
+        text(role, 150 + (1 - a) * 60, y + 88, { size: 26, color: i === 2 ? C.primaryText : C.text2 });
+      });
+    });
+    // reacciones que suben (burbujas de color, como las de la sala)
+    [C.primary, C.violet, C.teal, C.pink].forEach((col, i) => {
+      const p = seg(t, 12.0 + i * 0.22, 13.5 + i * 0.22); if (p <= 0 || p >= 1) return;
+      circle(120 + i * 90 + Math.sin(p * 6 + i) * 16, 880 - p * 330, 22, col, 1 - p);
+    });
+    // aviso
+    const toast = outCubic(seg(t, 11.8, 12.2)) * (1 - seg(t, 13.8, 14.1));
+    withAlpha(toast, () => { fillRR(30, 920 - toast * 20, 440, 80, 24, C.raised); text('Dani se ha subido al coche', 250, 970 - toast * 20, { size: 26, weight: 600, align: 'center' }); });
+  });
+  if (stA > 0) sticker(540, 430, 90, { pulse: t, alpha: stA });
+  endCard(t, 14.2);
+}
+
+// =====================================================================
+// V3 · «¿Cuánto te debo de gasolina?» (14 s)
+// =====================================================================
+function v3(t) {
+  ctx.fillStyle = C.bg; ctx.fillRect(0, 0, W, H);
+  const hA = outCubic(seg(t, 0.1, 0.5)), hB = outCubic(seg(t, 0.4, 0.8));
+  const hUp = inOutCubic(seg(t, 1.8, 2.3));
+  const hy = lerp(820, 330, hUp), hs = lerp(1, 0.62, hUp);
+  scaled(540, hy, hs, () => {
+    richLine([['¿Cuánto ', C.text], ['te debo', C.primary]], 540, hy - 60 + (1 - hA) * 40, { size: 120, align: 'center', alpha: hA });
+    richLine([['de gasolina?', C.text]], 540, hy + 80 + (1 - hB) * 40, { size: 120, align: 'center', alpha: hB });
+  });
+  if (t < 2.2) return;
+
+  // Fórmula
+  const terms = [['120', 'km', 2.4], ['6', 'L/100 km', 3.0], ['1,60', '€/L', 3.6]];
+  const fUp = inOutCubic(seg(t, 7.0, 7.5));
+  const fy = lerp(760, 560, fUp), fAlpha = 1 - seg(t, 7.0, 7.4) * 0.65;
+  terms.forEach(([v, u, at], i) => {
+    const p = outBack(seg(t, at, at + 0.45)); const x = 110 + i * 310;
+    withAlpha(seg(t, at, at + 0.2) * fAlpha, () => scaled(x + 110, fy + 90, p, () => {
+      fillRR(x, fy, 220, 180, 36, C.surface); strokeRR(x, fy, 220, 180, 36, C.border, 3);
+      text(v, x + 110, fy + 100, { size: 76, weight: 800, family: 'Display', align: 'center' });
+      text(u, x + 110, fy + 150, { size: 30, weight: 500, color: C.text2, align: 'center' });
+    }));
+    if (i < 2) text('×', x + 265, fy + 110, { size: 64, weight: 700, family: 'Display', color: C.text3, align: 'center', alpha: seg(t, at + 0.3, at + 0.5) * fAlpha });
+  });
+
+  // Total que cuenta
+  const tA = seg(t, 4.3, 4.6);
+  const tUp = inOutCubic(seg(t, 7.0, 7.5));
+  const ty = lerp(1200, 870, tUp), tScale = lerp(1, 0.7, tUp);
+  if (tA > 0) scaled(540, ty, tScale, () => withAlpha(tA, () => {
+    fillRR(110, ty - 130, 860, 230, 48, C.primarySoft); strokeRR(110, ty - 130, 860, 230, 48, '#4A2611', 3);
+    const v = 11.52 * outCubic(seg(t, 4.4, 5.8));
+    text(euros(v), 540, ty + 30, { size: 150, weight: 900, family: 'Display', color: C.primaryText, align: 'center' });
+    text('de gasolina para todo el viaje', 540, ty + 80, { size: 34, color: C.text2, align: 'center' });
+  }));
+  // «entre 4, conductor incluido»
+  text('Entre 4, conductor incluido', 540, 1060, { size: 50, weight: 800, family: 'Display', align: 'center', alpha: seg(t, 7.4, 7.8) * (1 - seg(t, 13.0, 13.3)) });
+
+  // Tarjetas de cada uno
+  const people = [['Lucía', 'conduce', C.primary, 'L'], ['Dani', '', C.violet, 'D'], ['Marta', '', C.teal, 'M'], ['Álex', '', C.blue, 'A']];
+  people.forEach(([n, role, col, l], i) => {
+    const at = 7.8 + i * 0.18; const p = outCubic(seg(t, at, at + 0.45)); if (p <= 0) return;
+    const x = 110 + (i % 2) * 440, y = 1110 + Math.floor(i / 2) * 200 + (1 - p) * 40;
+    withAlpha(p, () => {
+      fillRR(x, y, 420, 180, 36, C.surface); strokeRR(x, y, 420, 180, 36, C.border, 3);
+      avatar(x + 80, y + 90, 48, col, l, 1, col === C.primary ? C.onPrimary : '#fff');
+      text(n + (role ? ' · ' + role : ''), x + 150, y + 75, { size: 30, weight: 700 });
+      text(euros(2.88 * outCubic(seg(t, at + 0.2, at + 1.0))), x + 150, y + 135, { size: 54, weight: 800, family: 'Display' });
+    });
+  });
+  // Dani paga con Bizum
+  const payA = outCubic(seg(t, 9.6, 10.0));
+  const paid = t > 10.8;
+  withAlpha(payA, () => {
+    const by = 1540 + (1 - payA) * 30;
+    if (!paid) {
+      const press = t > 10.5 ? 1 - 0.05 * Math.sin(seg(t, 10.5, 10.8) * Math.PI) : 1;
+      scaled(540, by + 55, press, () => { fillRR(190, by, 700, 110, 55, C.primary); text('Dani · Pagar 2,88 € con Bizum', 540, by + 70, { size: 36, weight: 700, color: C.onPrimary, align: 'center' }); });
+    } else {
+      const p = outBack(seg(t, 10.8, 11.2));
+      scaled(540, by + 55, p, () => {
+        fillRR(190, by, 700, 110, 55, C.greenSoft); strokeRR(190, by, 700, 110, 55, C.green, 3);
+        ctx.save(); ctx.strokeStyle = C.green; ctx.lineWidth = 10; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        const k = seg(t, 10.9, 11.3); ctx.beginPath(); ctx.moveTo(330, by + 56); ctx.lineTo(330 + 22 * clamp(k * 2), by + 56 + 22 * clamp(k * 2));
+        if (k > .5) ctx.lineTo(352 + 44 * clamp(k * 2 - 1), by + 78 - 44 * clamp(k * 2 - 1)); ctx.stroke(); ctx.restore();
+        text('Dani ha pagado', 590, by + 70, { size: 38, weight: 700, color: C.green, align: 'center' });
+      });
+    }
+  });
+  text('Sin calculadora. Sin «ya te hago Bizum».', 540, 1760, { size: 36, color: C.text2, align: 'center', alpha: seg(t, 11.4, 11.8) * (1 - seg(t, 12.6, 12.9)) });
+  endCard(t, 12.6);
+}
+
+const VIDEOS = { 'toca-la-pegatina': [v1, 10.5], 'asi-se-entra': [v2, 17], 'cuanto-te-debo': [v3, 15] };
+
+// ---------- arranque, fotogramas y grabación ----------
+async function loadFonts() {
+  const list = [['Inter', 'Inter-Regular.otf', 400], ['Inter', 'Inter-Medium.otf', 500], ['Inter', 'Inter-SemiBold.otf', 600], ['Inter', 'Inter-Bold.otf', 700],
+    ['Display', 'InterDisplay-Bold.otf', 700], ['Display', 'InterDisplay-ExtraBold.otf', 800], ['Display', 'InterDisplay-Black.otf', 900]];
+  await Promise.all(list.map(async ([fam, file, w]) => { const f = new FontFace(fam, `url(fonts/${file})`, { weight: String(w) }); await f.load(); document.fonts.add(f); }));
+}
+const params = new URLSearchParams(location.search);
+const current = params.get('v') || 'toca-la-pegatina';
+window.ready = loadFonts().then(() => { VIDEOS[current][0](Number(params.get('t') || 0)); });
+window.frameAt = (t) => { VIDEOS[current][0](t); return canvas.toDataURL('image/jpeg', 0.85); };
+window.record = async () => {
+  const [draw, dur] = VIDEOS[current];
+  const types = ['video/mp4;codecs=avc1.640028', 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9'];
+  const mime = types.find((m) => MediaRecorder.isTypeSupported(m));
+  const stream = canvas.captureStream(0); const track = stream.getVideoTracks()[0];
+  const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 14_000_000 });
+  const chunks = []; rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+  const done = new Promise((r) => (rec.onstop = r));
+  draw(0); rec.start();
+  const frames = Math.round(dur * FPS); const t0 = performance.now();
+  for (let i = 0; i < frames; i++) {
+    draw(i / FPS); track.requestFrame();
+    const wait = t0 + ((i + 1) * 1000) / FPS - performance.now();
+    await new Promise((r) => setTimeout(r, Math.max(0, wait)));
+  }
+  rec.stop(); await done;
+  const blob = new Blob(chunks, { type: mime });
+  const buf = new Uint8Array(await blob.arrayBuffer()); let bin = '';
+  for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
+  return { mime, base64: btoa(bin), late: Math.round(performance.now() - t0 - dur * 1000) };
+};
+</script>
+</body></html>

@@ -671,6 +671,7 @@ export type Database = {
       };
       rejoin_round: { Args: { p_round_id: string }; Returns: undefined };
       register_push_token: { Args: { p_token: string; p_platform: string }; Returns: undefined };
+      track_visit: { Args: { p_visitor: string; p_source: string; p_path?: string | null }; Returns: undefined };
       unregister_push_token: { Args: { p_token: string }; Returns: undefined };
       start_demo_trip: {
         Args: { p_session_id: string; p_fuel_price: number; p_lat: number; p_lon: number };
