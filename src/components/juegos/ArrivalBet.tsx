@@ -92,19 +92,14 @@ export function ArrivalBet({ arrival, people, myId }: Props) {
         </>
       ) : arrival.phase === 'betting' ? (
         <>
-          {arrival.proposedAt !== null ? (
-            <AppText variant="caption" color={colors.textSecondary}>
-              El mapa dice {clockLabel(arrival.proposedAt)}. ¿Te fías? Gana quien más se acerque: 100, 60 y 30 puntos.
-            </AppText>
-          ) : null}
+          <AppText variant="caption" color={colors.textSecondary}>
+            {arrival.proposedAt !== null ? `La pista: las ${clockLabel(arrival.proposedAt)}. ¿Te fías? ` : ''}Gana quien más se acerque: 100, 60 y 30 puntos.
+          </AppText>
+          <AppText style={styles.clock} accessibilityLabel={`Tu apuesta: las ${clockLabel(choice)}`} numberOfLines={1}>
+            {clockLabel(choice)}
+          </AppText>
           <View style={styles.picker}>
-            {STEPS.slice(0, 2).map((step) => (
-              <StepButton key={step} step={step} onPress={() => move(step)} />
-            ))}
-            <AppText style={styles.clock} accessibilityLabel={`Tu apuesta: las ${clockLabel(choice)}`} adjustsFontSizeToFit numberOfLines={1}>
-              {clockLabel(choice)}
-            </AppText>
-            {STEPS.slice(2).map((step) => (
+            {STEPS.map((step) => (
               <StepButton key={step} step={step} onPress={() => move(step)} />
             ))}
           </View>
@@ -128,13 +123,12 @@ export function ArrivalBet({ arrival, people, myId }: Props) {
               {arrival.myBet !== null ? `Tu apuesta: las ${clockLabel(arrival.myBet)}.` : 'No llegaste a apostar.'} Se decide al llegar.
             </AppText>
           </View>
-          {arrival.canArrive ? (
-            <Button label="¡Hemos llegado!" icon="flag" loading={busy} onPress={() => void run(arrival.arrive)} />
-          ) : (
-            <AppText variant="caption" color={colors.textSecondary}>
-              El conductor o el copiloto lo resolverán al llegar; si no, se resuelve solo al finalizar el viaje.
-            </AppText>
-          )}
+          <AppText variant="caption" color={colors.textSecondary}>
+            {arrival.destinationName
+              ? `Al llegar a ${arrival.destinationName}, el Modo conductor lo resuelve solo. Si no, el conductor o el copiloto pulsan «¡Hemos llegado!», o se resuelve al finalizar el viaje.`
+              : 'El conductor o el copiloto lo resolverán al llegar con «¡Hemos llegado!»; si no, se resuelve solo al finalizar el viaje.'}
+          </AppText>
+          {arrival.canArrive ? <Button label="¡Hemos llegado!" icon="flag" loading={busy} onPress={() => void run(arrival.arrive)} /> : null}
           <GameExitActions canEnd={arrival.canClose} busy={busy} onLeave={() => void run(arrival.leave)} onEnd={() => void run(arrival.close)} />
         </>
       ) : (
@@ -218,10 +212,10 @@ const makeStyles = (c: Palette) =>
     overline: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 24 },
     flex: { flex: 1 },
     center: { textAlign: 'center' },
-    picker: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs + 2 },
-    clock: { flex: 1, textAlign: 'center', fontFamily: fonts.black, fontSize: 40, lineHeight: 46, letterSpacing: -1.2, color: c.text },
+    picker: { flexDirection: 'row', justifyContent: 'center', gap: spacing.sm },
+    clock: { textAlign: 'center', fontFamily: fonts.black, fontSize: 48, lineHeight: 54, letterSpacing: -1.2, color: c.text },
     step: {
-      minWidth: 44,
+      minWidth: 56,
       height: 44,
       paddingHorizontal: spacing.sm,
       borderRadius: radius.pill,

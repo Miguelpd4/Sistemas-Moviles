@@ -1,8 +1,9 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { AppError } from '@/lib/errors';
 import {
   ARRIVAL_BET_SECONDS,
+  arrivalSource,
   rankArrival,
   readArrivalAnswer,
   readArrivalPayload,
@@ -21,10 +22,14 @@ import { useTripRoute } from './useTripRoute';
 
 export type ArrivalPhase = 'none' | 'betting' | 'waiting' | 'result';
 
+/** Lo que se espera a la ruta antes de proponer la hora a ojo. */
+const ROUTE_WAIT_MS = 12_000;
+
 /**
  * «Kilómetro de oro» (#76): la apuesta del viaje, la hora que propone el mapa y las acciones
  * (empezar, apostar, «Hemos llegado» y cerrar). La ruta solo se calcula mientras hace falta la
- * propuesta: antes de empezar y mientras se apuesta.
+ * propuesta: antes de empezar y mientras se apuesta. Si no hay destino o la ruta no sale (sin
+ * ubicación, sin conexión), la hora la pone a ojo quien empieza: nunca se queda bloqueado.
  */
 export function useArrivalBet() {
   const { sessionId, session, myId, isAdmin, send } = useSession();
@@ -42,9 +47,19 @@ export function useArrivalBet() {
   const carLat = metrics?.last_lat ?? null;
   const carLon = metrics?.last_lon ?? null;
   const car = useMemo(() => (carLat !== null && carLon !== null ? { lat: carLat, lon: carLon } : null), [carLat, carLon]);
-  const { here } = useRouteOrigin(car, needsRoute);
-  const { remainingS } = useTripRoute(needsRoute ? here : null, needsRoute ? destination : null);
+  const { here, error: locationError } = useRouteOrigin(car, needsRoute);
+  const { remainingS, error: routeError } = useTripRoute(needsRoute ? here : null, needsRoute ? destination : null);
   const eta = remainingS !== null ? roundToMinute(now + remainingS * 1000) : null;
+  // Si la ruta tarda, se pasa a poner la hora a ojo (por destino: con otro destino se vuelve a esperar).
+  const destKey = destination ? `${destination.lat},${destination.lon}` : null;
+  const [waitedFor, setWaitedFor] = useState<string | null>(null);
+  useEffect(() => {
+    if (!needsRoute || destKey === null || eta !== null) return;
+    const timer = setTimeout(() => setWaitedFor(destKey), ROUTE_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, [needsRoute, destKey, eta]);
+  const routeProblem = needsRoute && eta === null ? (locationError ?? routeError ?? null) : null;
+  const source = arrivalSource({ hasDestination: destination !== null, eta, problem: routeProblem, waited: waitedFor === destKey && destKey !== null });
 
   const payload = useMemo(() => readArrivalPayload(round?.payload), [round?.payload]);
   const myBet = readArrivalAnswer(myAnswer?.answer);
@@ -60,11 +75,16 @@ export function useArrivalBet() {
     return rankArrival(bets, arrivedAt).map((row) => ({ ...row, points: points.get(row.userId) ?? row.points }));
   }, [answers, arrivedAt]);
 
-  const start = useCallback(async () => {
-    if (destination === null) throw new AppError('Poned antes el destino en la pestaña Viaje.', { code: 'NO_DESTINATION' });
-    if (eta === null) throw new AppError('Espera a que el mapa calcule la ruta hasta el destino.', { code: 'INVALID_ETA' });
-    await startArrival(sessionId, eta);
-  }, [destination, eta, sessionId]);
+  /** Empieza las apuestas con la hora de referencia elegida (la del mapa o a ojo). */
+  const start = useCallback(
+    async (at: number) => {
+      if (session?.status === 'finalizada') throw new AppError('El viaje ya ha terminado.', { code: 'TRIP_ALREADY_ENDED' });
+      const reference = roundToMinute(at);
+      if (!validBet(reference, Date.now())) throw new AppError('Elige una hora de llegada de aquí a 24 horas.', { code: 'INVALID_ETA' });
+      await startArrival(sessionId, reference);
+    },
+    [session?.status, sessionId],
+  );
 
   const bet = useCallback(
     async (at: number) => {
@@ -104,7 +124,12 @@ export function useArrivalBet() {
     now,
     eta,
     proposedAt: payload.etaAt,
-    destinationName: payload.destination ?? destination?.name ?? null,
+    /** Destino de la ronda (o, antes de empezar, el del viaje). */
+    destinationName: round !== null ? payload.destination : (destination?.name ?? null),
+    /** Antes de empezar: de dónde sale la hora y por qué no hay ruta, si no la hay. */
+    source,
+    routeProblem,
+    tripEnded: session?.status === 'finalizada',
     myBet,
     bettors: [...answeredBy].filter((id) => !leftBy.has(id)).length,
     iLeft: myId !== null && leftBy.has(myId),

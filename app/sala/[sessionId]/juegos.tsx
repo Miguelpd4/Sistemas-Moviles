@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { ArrivalBet } from '@/components/juegos/ArrivalBet';
+import { ArrivalSetup } from '@/components/juegos/ArrivalSetup';
 import { BingoCard, BingoRanking, type BingoRow } from '@/components/juegos/BingoCard';
 import { Countdown } from '@/components/juegos/Countdown';
 import { GameExitActions, LeftGameCard } from '@/components/juegos/GameExit';
@@ -125,6 +126,8 @@ export default function JuegosScreen() {
   const metrics = useTripMetrics();
   // Kilómetro de oro (#76): va por su cuenta, encima de lo demás, porque dura todo el viaje.
   const arrival = useArrivalBet();
+  // Antes de empezarlo se ve su preparación: reglas, hora de referencia y lo que falte (nunca «no hace nada»).
+  const [arrivalSetup, setArrivalSetup] = useState(false);
   // Sala de juego: se abre, se une quien quiera y quien la abrió pulsa «Iniciar juego».
   const { lobby, error: lobbyError } = useGameLobby();
   const [lobbyBusy, setLobbyBusy] = useState(false);
@@ -322,7 +325,6 @@ export default function JuegosScreen() {
     else if (game === 'bingo') await startBingo();
     else if (game === 'quien_la_puso') await startGuess();
     else if (game === 'adivina_cancion') await startQuiz('viaje', null);
-    else if (game === 'llegada') await arrival.start();
   };
 
   /** La primera ronda (o la siguiente) de la sala, con sus opciones. */
@@ -345,17 +347,20 @@ export default function JuegosScreen() {
     }
   };
 
-  /** Del catálogo: se abre la sala del juego (el Kilómetro de oro va aparte y empieza directamente). */
+  /** Del catálogo: se abre la sala del juego («Adivina la canción» y el Kilómetro de oro, antes su preparación). */
   const start = async (game: GameId) => {
     setActionError(null);
     if (game === 'adivina_cancion') {
       setQuizSetup(true);
       return;
     }
+    if (game === 'llegada') {
+      setArrivalSetup(true);
+      return;
+    }
     setStarting(game);
     try {
-      if (game === 'llegada') await arrival.start();
-      else await openLobby(sessionId, game, {});
+      await openLobby(sessionId, game, {});
     } catch (err) {
       setActionError(errorMessage(err));
     } finally {
@@ -663,6 +668,14 @@ export default function JuegosScreen() {
           {renderRoom(lobby)}
           <TripRanking standings={ranking.standings} error={ranking.error} />
         </View>
+      ) : round === null && arrivalSetup && (arrival.phase === 'none' || arrival.phase === 'result') ? (
+        <ArrivalSetup
+          arrival={arrival}
+          sessionId={sessionId}
+          isAdmin={isAdmin}
+          onCancel={() => setArrivalSetup(false)}
+          onStarted={() => setArrivalSetup(false)}
+        />
       ) : round === null && quizSetup ? (
         <SongQuizSetup
           busy={starting === 'adivina_cancion'}
@@ -675,7 +688,7 @@ export default function JuegosScreen() {
             players={members.length}
             starting={starting}
             onStart={(game) => void start(game.id)}
-            hidden={arrival.round !== null ? ['llegada'] : []}
+            hidden={arrival.phase === 'betting' || arrival.phase === 'waiting' ? ['llegada'] : []}
           />
           <TripRanking standings={ranking.standings} error={ranking.error} />
         </>
