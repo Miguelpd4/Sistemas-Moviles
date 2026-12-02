@@ -88,3 +88,46 @@ export function rankArrival(bets: readonly ArrivalBet[], actual: number): Arriva
     return { ...bet, place, points: ARRIVAL_POINTS[place - 1] ?? 0 };
   });
 }
+
+/** Si el mapa no da la hora, quien empieza parte de esta: dentro de media hora, a los 5 min. */
+export const ARRIVAL_DEFAULT_AHEAD_MS = 30 * MINUTE;
+/** A menos de esto del destino (por la ruta), el Modo conductor da el viaje por llegado. */
+export const ARRIVAL_RADIUS_M = 150;
+
+/** Hora de partida para elegir a ojo: dentro de media hora, redondeada a 5 minutos. */
+export function defaultArrivalGuess(now: number): number {
+  const five = 5 * MINUTE;
+  return Math.ceil((now + ARRIVAL_DEFAULT_AHEAD_MS) / five) * five;
+}
+
+/**
+ * De dónde sale la hora de referencia al empezar:
+ * - `mapa`: hay ruta y el mapa la propone;
+ * - `calculando`: hay destino y aún se está calculando;
+ * - `a_ojo`: sin destino o sin ruta (sin ubicación, sin conexión…), la pone quien empieza.
+ */
+export type ArrivalSource = 'mapa' | 'calculando' | 'a_ojo';
+
+export function arrivalSource(input: { hasDestination: boolean; eta: number | null; problem: string | null; waited: boolean }): ArrivalSource {
+  if (input.eta !== null) return 'mapa';
+  if (!input.hasDestination || input.problem !== null || input.waited) return 'a_ojo';
+  return 'calculando';
+}
+
+/** Lo que explica la preparación según de dónde sale la hora. */
+export function arrivalSourceText(source: ArrivalSource, destination: string | null, problem: string | null): string {
+  if (source === 'mapa') return `Hora que propone el mapa para llegar a ${destination ?? 'el destino'}. Puedes ajustarla antes de empezar.`;
+  if (source === 'calculando') return `Calculando la ruta hasta ${destination ?? 'el destino'}…`;
+  if (destination === null) return 'Sin destino puesto: elige a ojo a qué hora creéis que llegaréis. Lo resolverá el conductor o el copiloto con «¡Hemos llegado!».';
+  return `${problem ?? 'El mapa no da la ruta ahora mismo'}. Elige la hora a ojo; el juego funciona igual.`;
+}
+
+/**
+ * ¿Da el Modo conductor el viaje por llegado? Con la ronda activa, las apuestas ya cerradas y el
+ * coche a menos de ARRIVAL_RADIUS_M del destino por la ruta.
+ */
+export function shouldAutoArrive(input: { active: boolean; endsAt: number | null; now: number; remainingM: number | null }): boolean {
+  if (!input.active || input.remainingM === null) return false;
+  if (input.endsAt !== null && input.now < input.endsAt) return false;
+  return input.remainingM <= ARRIVAL_RADIUS_M;
+}

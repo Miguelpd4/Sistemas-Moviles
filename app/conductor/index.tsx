@@ -17,6 +17,7 @@ import { TripButton } from '@/components/conductor/TripButton';
 import { PendingList } from '@/components/sala/PendingList';
 import { AppText, Button, Notice, Sheet, Switch, TextField } from '@/components/ui';
 import { SessionProvider } from '@/context/SessionProvider';
+import { useAutoArrival } from '@/hooks/useAutoArrival';
 import { useCurrentTrip } from '@/hooks/useCurrentTrip';
 import { useDriverRoute } from '@/hooks/useDriverRoute';
 import { useHostPlayer } from '@/hooks/useHostPlayer';
@@ -121,6 +122,8 @@ function DriverMode() {
   const carLon = metrics?.last_lon ?? null;
   const car = useMemo(() => (carLat !== null && carLon !== null ? { lat: carLat, lon: carLon } : null), [carLat, carLon]);
   const route = useDriverRoute(session?.destination ?? null, car);
+  // Kilómetro de oro (#76): al llegar al destino se resuelve solo desde este móvil.
+  useAutoArrival(route.remainingM, isHost && session?.status === 'en_curso');
   // Botón «Hablar» (#37).
   const passengerNames = useMemo(() => passengers.map((member) => member.display_name), [passengers]);
   const voice = useVoiceCommands({

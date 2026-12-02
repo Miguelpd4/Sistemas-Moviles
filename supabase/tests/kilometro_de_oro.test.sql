@@ -1,7 +1,7 @@
 -- #76 · «Kilómetro de oro»: apuestas a la hora de llegada, que se resuelven al llegar o al finalizar.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(14);
+select plan(15);
 
 create function pg_temp.como(p_uid uuid, p_anon boolean default true) returns void
 language plpgsql as $$
@@ -31,10 +31,16 @@ select public.join_session('KORO2345', 'Carlos', 'preset', 'avatar-03', 3::small
 select pg_temp.como('11111111-1111-1111-1111-111111111111', false);
 select public.start_trip((select id from viaje where n = 1), 1.5, 37.88, -4.78);
 
--- 1 · Sin destino no se puede apostar
+-- 1 · Sin destino también se juega: la hora la pone quien empieza (y se cierra para seguir)
 select pg_temp.como('22222222-2222-2222-2222-222222222222');
-select throws_ok($$ select public.start_arrival((select id from viaje where n = 1), now() + interval '30 minutes') $$,
-  'P0001', 'NO_DESTINATION', 'sin destino no hay Kilómetro de oro');
+insert into ronda select 0, public.start_arrival((select id from viaje where n = 1), now() + interval '30 minutes');
+select is((select payload -> 'destination' from public.game_rounds where id = (select id from ronda where n = 0)),
+  'null'::jsonb, 'sin destino también hay Kilómetro de oro');
+select public.close_round((select id from ronda where n = 0));
+
+-- 1b · La hora tiene que ser razonable
+select throws_ok($$ select public.start_arrival((select id from viaje where n = 1), now() - interval '1 hour') $$,
+  'P0001', 'INVALID_ETA', 'no se empieza con una hora ya pasada');
 
 select pg_temp.como('11111111-1111-1111-1111-111111111111', false);
 select public.set_destination((select id from viaje where n = 1), 'Sevilla', 37.39, -5.98);

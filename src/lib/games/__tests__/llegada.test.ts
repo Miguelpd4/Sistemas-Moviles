@@ -1,4 +1,8 @@
 import {
+  ARRIVAL_RADIUS_M,
+  arrivalSource,
+  arrivalSourceText,
+  defaultArrivalGuess,
   diffLabel,
   rankArrival,
   readArrivalAnswer,
@@ -6,6 +10,7 @@ import {
   readArrivalSolution,
   roundToMinute,
   shiftBet,
+  shouldAutoArrive,
   validBet,
 } from '../llegada';
 
@@ -72,5 +77,37 @@ describe('Kilómetro de oro', () => {
       T0,
     );
     expect(results.map((r) => r.points)).toEqual([100, 60, 30, 0]);
+  });
+
+  it('sin mapa, propone dentro de media hora redondeado a 5 minutos', () => {
+    const now = Date.parse('2026-12-02T17:12:30Z');
+    expect(new Date(defaultArrivalGuess(now)).toISOString()).toBe('2026-12-02T17:45:00.000Z');
+    expect(new Date(defaultArrivalGuess(Date.parse('2026-12-02T17:15:00Z'))).toISOString()).toBe('2026-12-02T17:45:00.000Z');
+  });
+
+  it('la hora sale del mapa si hay ruta y, si no, se pone a ojo (nunca se queda bloqueado)', () => {
+    expect(arrivalSource({ hasDestination: true, eta: 1, problem: null, waited: false })).toBe('mapa');
+    expect(arrivalSource({ hasDestination: true, eta: null, problem: null, waited: false })).toBe('calculando');
+    expect(arrivalSource({ hasDestination: true, eta: null, problem: null, waited: true })).toBe('a_ojo');
+    expect(arrivalSource({ hasDestination: true, eta: null, problem: 'Sin permiso de ubicación', waited: false })).toBe('a_ojo');
+    expect(arrivalSource({ hasDestination: false, eta: null, problem: null, waited: false })).toBe('a_ojo');
+  });
+
+  it('explica de dónde sale la hora', () => {
+    expect(arrivalSourceText('mapa', 'Sevilla', null)).toMatch(/^Hora que propone el mapa para llegar a Sevilla/);
+    expect(arrivalSourceText('calculando', 'Sevilla', null)).toBe('Calculando la ruta hasta Sevilla…');
+    expect(arrivalSourceText('a_ojo', null, null)).toMatch(/^Sin destino puesto/);
+    expect(arrivalSourceText('a_ojo', 'Sevilla', 'Sin permiso de ubicación')).toBe(
+      'Sin permiso de ubicación. Elige la hora a ojo; el juego funciona igual.',
+    );
+  });
+
+  it('el Modo conductor da el viaje por llegado cerca del destino y con las apuestas cerradas', () => {
+    const now = 1_000_000;
+    expect(shouldAutoArrive({ active: true, endsAt: now - 1, now, remainingM: ARRIVAL_RADIUS_M })).toBe(true);
+    expect(shouldAutoArrive({ active: true, endsAt: now - 1, now, remainingM: ARRIVAL_RADIUS_M + 1 })).toBe(false);
+    expect(shouldAutoArrive({ active: true, endsAt: now + 1000, now, remainingM: 20 })).toBe(false);
+    expect(shouldAutoArrive({ active: false, endsAt: null, now, remainingM: 20 })).toBe(false);
+    expect(shouldAutoArrive({ active: true, endsAt: null, now, remainingM: null })).toBe(false);
   });
 });
