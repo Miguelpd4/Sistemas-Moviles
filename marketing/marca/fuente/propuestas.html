@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<style>
+  @font-face { font-family: Display; src: url(fonts/InterDisplay-Black.otf); font-weight: 900; }
+  @font-face { font-family: Inter; src: url(fonts/Inter-SemiBold.otf); font-weight: 600; }
+  body { margin: 0; background: #0B0D10; color: #F4F3F0; font-family: Inter; }
+  .sheet { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; padding: 60px; width: 1800px; box-sizing: border-box; }
+  .col { display: flex; flex-direction: column; gap: 28px; align-items: center; }
+  .col h3 { font: 600 28px Inter; color: #A7ABB3; margin: 0; letter-spacing: .1em; text-transform: uppercase; }
+  .tile { width: 440px; height: 440px; border-radius: 100px; overflow: hidden; }
+  .tile svg { width: 100%; height: 100%; display: block; }
+  .light { background: #F3F1ED; padding: 30px 40px; border-radius: 30px; }
+</style></head><body>
+<div class="sheet">
+
+  <!-- A · Carretera: la C es una curva de asfalto con la línea discontinua -->
+  <div class="col">
+    <h3>A · Carretera</h3>
+    <div class="tile"><svg viewBox="0 0 1024 1024">
+      <rect width="1024" height="1024" fill="#FF6B1A"/>
+      <path d="M692 297.5 A280 280 0 1 0 692 726.5" fill="none" stroke="#14171C" stroke-width="200" stroke-linecap="butt"/>
+      <path d="M692 297.5 A280 280 0 1 0 692 726.5" fill="none" stroke="#FF6B1A" stroke-width="26" stroke-dasharray="70 52" stroke-dashoffset="20"/>
+    </svg></div>
+    <div class="tile"><svg viewBox="0 0 1024 1024">
+      <rect width="1024" height="1024" fill="#0B0D10"/>
+      <path d="M692 297.5 A280 280 0 1 0 692 726.5" fill="none" stroke="#FF6B1A" stroke-width="200"/>
+      <path d="M692 297.5 A280 280 0 1 0 692 726.5" fill="none" stroke="#0B0D10" stroke-width="26" stroke-dasharray="70 52" stroke-dashoffset="20"/>
+    </svg></div>
+  </div>
+
+  <!-- B · Señal: la C es la onda que sale del toque -->
+  <div class="col">
+    <h3>B · Toque</h3>
+    <div class="tile"><svg viewBox="0 0 1024 1024">
+      <rect width="1024" height="1024" fill="#0B0D10"/>
+      <path d="M700 300 A300 300 0 1 0 700 724" fill="none" stroke="#FF6B1A" stroke-width="150" stroke-linecap="round"/>
+      <circle cx="512" cy="512" r="78" fill="#FF6B1A"/>
+      <path d="M640 420 A130 130 0 0 1 640 604" fill="none" stroke="#FF6B1A" stroke-width="44" stroke-linecap="round" opacity=".55"/>
+    </svg></div>
+    <div class="tile"><svg viewBox="0 0 1024 1024">
+      <rect width="1024" height="1024" fill="#FF6B1A"/>
+      <path d="M700 300 A300 300 0 1 0 700 724" fill="none" stroke="#160B04" stroke-width="150" stroke-linecap="round"/>
+      <circle cx="512" cy="512" r="78" fill="#160B04"/>
+      <path d="M640 420 A130 130 0 0 1 640 604" fill="none" stroke="#160B04" stroke-width="44" stroke-linecap="round" opacity=".45"/>
+    </svg></div>
+  </div>
+
+  <!-- C · Plaza: la C rodea un asiento/persona, la sala -->
+  <div class="col">
+    <h3>C · Ruta</h3>
+    <div class="tile"><svg viewBox="0 0 1024 1024">
+      <rect width="1024" height="1024" fill="#0B0D10"/>
+      <path d="M720 320 A290 290 0 1 0 720 704" fill="none" stroke="#FF6B1A" stroke-width="170" stroke-linecap="round"/>
+      <path d="M720 320 A290 290 0 1 0 720 704" fill="none" stroke="#0B0D10" stroke-width="22" stroke-linecap="round" stroke-dasharray="1 60"/>
+      <circle cx="720" cy="704" r="40" fill="#F4F3F0"/>
+    </svg></div>
+    <div class="tile"><svg viewBox="0 0 1024 1024">
+      <rect width="1024" height="1024" fill="#14171C"/>
+      <path d="M720 320 A290 290 0 1 0 720 704" fill="none" stroke="#FF6B1A" stroke-width="170" stroke-linecap="round"/>
+      <circle cx="720" cy="320" r="36" fill="#14171C"/>
+    </svg></div>
+  </div>
+
+</div>
+</body></html>
