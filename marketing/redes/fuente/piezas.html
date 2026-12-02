@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>COPI · piezas para redes</title>
+<style>
+  @font-face { font-family: Inter; src: url(fonts/Inter-Regular.otf); font-weight: 400; }
+  @font-face { font-family: Inter; src: url(fonts/Inter-Medium.otf); font-weight: 500; }
+  @font-face { font-family: Inter; src: url(fonts/Inter-SemiBold.otf); font-weight: 600; }
+  @font-face { font-family: Inter; src: url(fonts/Inter-Bold.otf); font-weight: 700; }
+  @font-face { font-family: Display; src: url(fonts/InterDisplay-Bold.otf); font-weight: 700; }
+  @font-face { font-family: Display; src: url(fonts/InterDisplay-ExtraBold.otf); font-weight: 800; }
+  @font-face { font-family: Display; src: url(fonts/InterDisplay-Black.otf); font-weight: 900; }
+
+  :root {
+    --bg: #0B0D10; --surface: #14171C; --raised: #1A1E24; --strong: #252A32;
+    --text: #F4F3F0; --text2: #A7ABB3; --text3: #80858E;
+    --primary: #FF6B1A; --primaryText: #FF8A4C; --onPrimary: #160B04; --primarySoft: #2E1A0F;
+    --border: #232831; --borderStrong: #363C46;
+    --violet: #9B6BFF; --violetSoft: #211833; --violetText: #BFA2FF;
+    --teal: #2EC4B6; --tealSoft: #0E2826; --tealText: #6FE0D5;
+    --blue: #4C8DFF; --blueSoft: #131E33; --blueText: #8DB5FF;
+    --green: #3FD18A; --greenSoft: #11291D; --greenText: #73E3AB;
+    --pink: #FF5C9A; --amber: #FFB627;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: Inter, sans-serif; -webkit-font-smoothing: antialiased; }
+  .piece { display: none; position: relative; overflow: hidden; background: var(--bg); }
+  .piece.on { display: flex; }
+  .post { width: 1080px; height: 1350px; flex-direction: column; padding: 104px 92px 92px; }
+  .square { width: 1080px; height: 1080px; }
+  .tall { width: 1080px; height: 1920px; }
+
+  /* Marca vial y antetítulo */
+  .over { display: flex; align-items: center; gap: 22px; font: 600 30px/1 Inter; letter-spacing: .14em; text-transform: uppercase; color: var(--text2); }
+  .road { width: 56px; height: 9px; border-radius: 5px; background: var(--primary); flex: none; }
+
+  h1, h2 { font-family: Display; color: var(--text); }
+  h1 { font-weight: 800; font-size: 112px; line-height: 1.02; letter-spacing: -.035em; }
+  h2 { font-weight: 800; font-size: 84px; line-height: 1.06; letter-spacing: -.03em; }
+  .accent { color: var(--primary); }
+  .lead { font: 400 40px/1.4 Inter; color: var(--text2); }
+  .grow { flex: 1; }
+
+  /* Pie: marca + paginación */
+  .foot { display: flex; align-items: center; justify-content: space-between; }
+  .brand { display: flex; align-items: center; gap: 18px; }
+  .mark { width: 64px; height: 64px; border-radius: 16px; background: var(--primary); color: var(--surface); overflow: hidden; display: block; }
+  .mark svg { width: 64px; height: 64px; display: block; }
+  .word { font: 900 48px/1 Display; letter-spacing: -.045em; color: var(--text); display: inline-flex; align-items: baseline; }
+  .word .i { position: relative; display: inline-block; }
+  .word .i::after { content: ''; position: absolute; left: 50%; top: .15em; width: .3em; height: .12em; border-radius: .06em; background: var(--primary); transform: translateX(-46%); }
+  .pager { display: flex; gap: 12px; align-items: center; }
+  .pager i { display: block; width: 22px; height: 9px; border-radius: 5px; background: var(--borderStrong); }
+  .pager i.cur { width: 56px; background: var(--primary); }
+  .swipe { font: 600 30px/1 Inter; color: var(--text2); display: flex; gap: 14px; align-items: center; }
+
+  /* Tarjetas */
+  .card { background: var(--surface); border: 2px solid var(--border); border-radius: 40px; }
+  .rows { display: flex; flex-direction: column; gap: 26px; }
+  .row { display: flex; gap: 34px; align-items: flex-start; padding: 40px 44px; }
+  .num { flex: none; width: 76px; height: 76px; border-radius: 22px; background: var(--primarySoft); color: var(--primaryText); display: grid; place-items: center; font: 800 40px/1 Display; }
+  .row b { display: block; font: 700 44px/1.15 Inter; margin-bottom: 10px; }
+  .row span { font: 400 34px/1.35 Inter; color: var(--text2); }
+  .row .num { font: 800 40px/1 Display; color: var(--primaryText); }
+
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; }
+  .tile { padding: 36px 36px; border-radius: 36px; border: 2px solid var(--border); background: var(--surface); display: flex; flex-direction: column; gap: 16px; }
+  .tile .ic { width: 88px; height: 88px; margin-bottom: 6px; border-radius: 28px; display: grid; place-items: center; }
+  .tile b { font: 700 42px/1.1 Inter; }
+  .tile span:not(.ic) { font: 400 30px/1.35 Inter; color: var(--text2); }
+
+  .pill { display: inline-flex; align-items: center; gap: 22px; background: var(--primary); color: var(--onPrimary); border-radius: 999px; padding: 34px 56px; font: 700 46px/1 Inter; }
+  .chips { display: flex; flex-wrap: wrap; gap: 18px; }
+  .chip { border: 2px solid var(--borderStrong); border-radius: 999px; padding: 20px 32px; font: 600 32px/1 Inter; color: var(--text); }
+
+  /* Pegatina NFC */
+  .sticker { position: relative; width: 300px; height: 300px; border-radius: 50%; background: var(--primary); display: grid; place-items: center; box-shadow: 0 0 0 18px var(--primarySoft); }
+  .sticker .c { width: 230px; height: 230px; color: var(--surface); display: block; }
+  .waves { position: absolute; inset: -110px; }
+
+  /* Matrícula europea */
+  .plate { display: inline-flex; align-items: stretch; border: 5px solid #111; border-radius: 16px; background: #fff; overflow: hidden; }
+  .plate .band { background: #1D4ED8; color: #fff; width: 62px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: 12px 0; gap: 8px; font: 900 32px/1 Display; }
+  .plate .band i { width: 28px; height: 28px; border: 3px dotted #FFD43B; border-radius: 50%; }
+  .plate .code { color: #111; font: 800 96px/1 Display; letter-spacing: .06em; padding: 18px 30px 14px; }
+
+  /* Fórmula */
+  .eq { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; }
+  .term { padding: 30px 34px; border-radius: 32px; background: var(--surface); border: 2px solid var(--border); text-align: center; }
+  .term b { display: block; font: 800 64px/1 Display; }
+  .term span { display: block; margin-top: 12px; font: 500 28px/1.2 Inter; color: var(--text2); }
+  .op { font: 700 60px/1 Display; color: var(--text3); }
+  .total { display: flex; align-items: baseline; gap: 26px; padding: 44px 48px; border-radius: 40px; background: var(--primarySoft); border: 2px solid #4A2611; }
+  .total b { font: 900 120px/1 Display; color: var(--primaryText); letter-spacing: -.02em; }
+  .total span { font: 500 36px/1.3 Inter; color: var(--text2); }
+
+  .people { display: grid; grid-template-columns: repeat(2, 1fr); gap: 26px; }
+  .person { display: flex; align-items: center; gap: 28px; padding: 34px 38px; }
+  .av { width: 104px; height: 104px; border-radius: 50%; display: grid; place-items: center; font: 800 46px/1 Display; color: #fff; flex: none; }
+  .person b { display: block; font: 700 36px/1.15 Inter; }
+  .person em { display: block; margin-top: 10px; font: normal 800 52px/1 Display; color: var(--text); }
+
+  .bar { display: flex; height: 120px; border-radius: 28px; overflow: hidden; border: 2px solid var(--border); }
+  .bar div { display: flex; align-items: center; justify-content: center; font: 700 34px/1 Inter; }
+  .ticks { display: flex; justify-content: space-between; font: 600 30px/1 Inter; color: var(--text3); margin-top: 18px; }
+</style>
+</head>
+<body>
+
+<!-- Iconos reutilizables -->
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <mask id="lane" maskUnits="userSpaceOnUse" x="-200" y="-200" width="1424" height="1424">
+      <rect x="-200" y="-200" width="1424" height="1424" fill="#fff"/>
+      <path d="M692 297.5 A280 280 0 1 0 692 726.5" fill="none" stroke="#000" stroke-width="28" stroke-linecap="round" stroke-dasharray="66 75.2" stroke-dashoffset="103.6"/>
+    </mask>
+    <symbol id="road" viewBox="0 0 1024 1024"><path d="M692 297.5 A280 280 0 1 0 692 726.5" fill="none" stroke="currentColor" stroke-width="200" mask="url(#lane)"/></symbol>
+    <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6" cy="18" r="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="18" cy="16" r="3" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="i-game" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="11" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7 10.5v4M5 12.5h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="15.5" cy="11.5" r="1.2" fill="currentColor"/><circle cx="18" cy="14" r="1.2" fill="currentColor"/></symbol>
+    <symbol id="i-map" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="9.5" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="i-euro" viewBox="0 0 24 24"><path d="M18 6.5A7 7 0 1 0 18 17.5M4 10h10M4 14h10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.2a6.5 6.5 0 0 1 3.5 5.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-tap" viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M11 18.5h2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19.5 8a5 5 0 0 1 0 8M3.5 8a5 5 0 0 0 0 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  </defs>
+</svg>
+
+<!-- ============ PERFIL ============ -->
+<section class="piece square" id="avatar" style="background:var(--primary);align-items:center;justify-content:center">
+  <svg width="900" height="900" viewBox="-80 0 1024 1024" style="color:var(--surface)"><use href="#road" width="1024" height="1024"/></svg>
+</section>
+
+<!-- ============ PUBLICACIÓN FIJA: Toca. Sube. Viaja. ============ -->
+<section class="piece post" id="hero">
+  <div class="over"><span class="road"></span>Tu coche, convertido en una sala</div>
+  <div style="margin-top:64px;display:flex;align-items:center;justify-content:space-between">
+    <h1 style="font-size:168px;line-height:.98">Toca.<br>Sube.<br><span class="accent">Viaja.</span></h1>
+    <div class="sticker" style="transform:scale(.78);margin-right:30px">
+      <svg class="waves" viewBox="0 0 520 520"><g fill="none" stroke="#FF6B1A" stroke-width="7" stroke-linecap="round"><path d="M420 150a220 220 0 0 1 0 220" opacity=".9"/><path d="M465 110a280 280 0 0 1 0 300" opacity=".5"/><path d="M100 150a220 220 0 0 0 0 220" opacity=".9"/><path d="M55 110a280 280 0 0 0 0 300" opacity=".5"/></g></svg>
+      <svg class="c" viewBox="-118 -56 1136 1136"><use href="#road" width="1024" height="1024"/></svg>
+    </div>
+  </div>
+  <div class="grow" style="display:flex;align-items:center">
+    <p class="lead" style="font-size:44px">Toca la pegatina del coche con el móvil y estás dentro. Música, juegos y cuentas claras.</p>
+  </div>
+  <div class="foot">
+    <div class="brand"><span class="mark"><svg viewBox="-118 -56 1136 1136"><use href="#road" width="1024" height="1024"/></svg></span><span class="word">cop<span class="i">ı</span></span></div>
+    <div class="plate"><div class="band"><i></i>E</div><div class="code" style="font-size:64px;padding:14px 24px 10px">4821 COP</div></div>
+  </div>
+</section>
+
+<!-- ============ CARRUSEL A: quiénes somos ============ -->
+<section class="piece post" id="a1">
+  <div class="over"><span class="road"></span>Proyecto COPI · UCO</div>
+  <div class="grow" style="display:flex;flex-direction:column;justify-content:center;gap:56px">
+    <h1><span class="accent">5</span> estudiantes, <span class="accent">1</span> coche y <span class="accent">0</span> discusiones por la música.</h1>
+    <p class="lead">Así hemos convertido un coche en una sala multijugador.</p>
+  </div>
+  <div class="foot">
+    <div class="brand"><span class="mark"><svg viewBox="-118 -56 1136 1136"><use href="#road" width="1024" height="1024"/></svg></span><span class="word">cop<span class="i">ı</span></span></div>
+    <div class="swipe">Desliza <svg width="40" height="40"><use href="#i-arrow"/></svg></div>
+  </div>
+</section>
+
+<section class="piece post" id="a2">
+  <div class="over"><span class="road"></span>El problema</div>
+  <h2 style="margin-top:48px">Todo viaje compartido tiene tres dramas.</h2>
+  <div class="grow rows" style="justify-content:center">
+    <div class="card row"><span class="num">1</span><div><b>La música</b><span>Uno pone lo suyo y el resto aguanta.</span></div></div>
+    <div class="card row"><span class="num">2</span><div><b>El silencio</b><span>Dos horas, cada uno mirando su móvil.</span></div></div>
+    <div class="card row"><span class="num">3</span><div><b>Las cuentas</b><span>«Ya te hago Bizum»… y nunca llega.</span></div></div>
+  </div>
+  <div class="foot"><div class="brand"><span class="mark"><svg viewBox="-118 -56 1136 1136"><use href="#road" width="1024" height="1024"/></svg></span><span class="word">cop<span class="i">ı</span></span></div><div class="pager"><i></i><i class="cur"></i><i></i><i></i><i></i></div></div>
+</section>
+
+<section class="piece post" id="a3">
+  <div class="over"><span class="road"></span>La solución</div>
+  <h2 style="margin-top:48px">Toca la pegatina.<br><span class="accent">Ya estás dentro.</span></h2>
+  <div class="grow" style="display:flex;align-items:center;justify-content:center">
+    <div class="sticker" style="transform:scale(1.15)">
+      <svg class="waves" viewBox="0 0 520 520"><g fill="none" stroke="#FF6B1A" stroke-width="7" stroke-linecap="round"><path d="M420 150a220 220 0 0 1 0 220" opacity=".9"/><path d="M465 110a280 280 0 0 1 0 300" opacity=".5"/><path d="M100 150a220 220 0 0 0 0 220" opacity=".9"/><path d="M55 110a280 280 0 0 0 0 300" opacity=".5"/></g></svg>
+      <svg class="c" viewBox="-118 -56 1136 1136"><use href="#road" width="1024" height="1024"/></svg>
+    </div>
+  </div>
+  <div class="chips" style="margin-bottom:64px">
+    <span class="chip">Sin registrarte</span><span class="chip">Eliges nombre y personaje</span><span class="chip">Tu asiento en el coche</span><span class="chip">En iPhone, desde el navegador</span>
+  </div>
+  <div class="foot"><div class="brand"><span class="mark"><svg viewBox="-118 -56 1136 1136"><use href="#road" width="1024" height="1024"/></svg></span><span class="word">cop<span class="i">ı</span></span></div><div class="pager"><i></i><i></i><i class="cur"></i><i></i><i></i></div></div>
+</section>
+
+<section class="piece post" id="a4">
+  <div class="over"><span class="road"></span>Dentro del coche</div>
+  <h2 style="margin-top:48px">Una sala para<br>todo el viaje.</h2>
+  <div class="grow grid2" style="align-content:center;margin:48px 0">
+    <div class="tile"><span class="ic" style="background:var(--violetSoft);color:var(--violetText)"><svg width="56" height="56"><use href="#i-music"/></svg></span><b>Música</b><span>Cola compartida y votos para saltar la canción.</span></div>
+    <div class="tile"><span class="ic" style="background:var(--tealSoft);color:var(--tealText)"><svg width="56" height="56"><use href="#i-game"/></svg></span><b>Juegos</b><span>Trivial del camino, bingo y cazamatrículas.</span></div>
+    <div class="tile"><span class="ic" style="background:var(--blueSoft);color:var(--blueText)"><svg width="56" height="56"><use href="#i-map"/></svg></span><b>Mapa</b><span>Ruta y hora de llegada en directo.</span></div>
+    <div class="tile"><span class="ic" style="background:var(--greenSoft);color:var(--greenText)"><svg width="56" height="56"><use href="#i-euro"/></svg></span><b>Cuentas</b><span>Gasolina por km, con PayPal o Bizum.</span></div>
+  </div>
+  <div class="foot"><div class="brand"><span class="mark"><svg viewBox="-118 -56 1136 1136"><use href="#road" width="1024" height="1024"/></svg></span><span class="word">cop<span class="i">ı</span></span></div><div class="pager"><i></i><i></i><i></i><i class="cur"></i><i></i></div></div>
+</section>
+
+<section class="piece post" id="a5">
+  <div class="over"><span class="road"></span>Pruébalo</div>
+  <div class="grow" style="display:flex;flex-direction:column;justify-content:center;gap:64px">
+    <h1>Tu próximo viaje,<br><span class="accent">en COPI.</span></h1>
+    <div><span class="pill">copi-navy.vercel.app <svg width="48" height="48"><use href="#i-arrow"/></svg></span></div>
+    <p class="lead">Enlace en la bio. Hecho por cinco estudiantes de Sistemas Móviles en la Universidad de Córdoba.</p>
+  </div>
+  <div class="foot"><div class="brand"><span class="mark"><svg viewBox="-118 -56 1136 1136"><use href="#road" width="1024" height="1024"/></svg></span><span class="word">cop<span class="i">ı</span></span></div><div class="pager"><i></i><i></i><i></i><i></i><i class="cur"></i></div></div>
+</section>
+
+<!-- ============ CARRUSEL B: repartir la gasolina ============ -->
+<section class="piece post" id="b1">
+  <div class="over"><span class="road"></span>Guía rápida</div>
+  <div class="grow" style="display:flex;flex-direction:column;justify-content:center;gap:56px">
+    <h1>Cómo repartir la gasolina <span class="accent">sin discutir.</span></h1>
+    <p class="lead">Guárdalo para tu próximo viaje.</p>
+  </div>
+  <div class="foot">
+    <div class="brand"><span class="mark"><svg viewBox="-118 -56 1136 1136"><use href="#road" width="1024" height="1024"/></svg></span><span class="word">cop<span class="i">ı</span></span></div>
+    <div class="swipe">Desliza <svg width="40" height="40"><use href="#i-arrow"/></svg></div>
+  </div>
+</section>
+
+<section class="piece post" id="b2">
+  <div class="over"><span class="road"></span>Paso 1 · La fórmula</div>
+  <h2 style="margin-top:48px">Lo que cuesta el viaje.</h2>
+  <div class="grow" style="display:flex;flex-direction:column;justify-content:center;gap:48px">
+    <div class="eq">
+      <div class="term"><b>120</b><span>km</span></div>
+      <span class="op">×</span>
+      <div class="term"><b>6</b><span>L / 100 km</span></div>
+      <span class="op">×</span>
+      <div class="term"><b>1,60</b><span>€ / litro</span></div>
+    </div>
+    <div class="total"><b>11,52 €</b><span>de gasolina<br>(7,2 litros)</span></div>
+    <p class="lead" style="font-size:34px">El consumo sale en la ficha del coche; el precio, en la gasolinera de hoy.</p>
+  </div>
+  <div class="foot"><div class="brand"><span class="mark"><svg viewBox="-118 -56 1136 1136"><use href="#road" width="1024" height="1024"/></svg></span><span class="word">cop<span class="i">ı</span></span></div><div class="pager"><i></i><i class="cur"></i><i></i><i></i><i></i></div></div>
+</section>
+
+<section class="piece post" id="b3">
+  <div class="over"><span class="road"></span>Paso 2 · El reparto</div>
+  <h2 style="margin-top:48px">Entre todos, <span class="accent">conductor incluido.</span></h2>
+  <div class="grow" style="display:flex;flex-direction:column;justify-content:center;gap:40px">
+    <div class="people">
+      <div class="card person"><span class="av" style="background:var(--primary);color:var(--onPrimary)">L</span><div><b>Lucía<br>conduce</b><em>2,88 €</em></div></div>
+      <div class="card person"><span class="av" style="background:var(--violet)">D</span><div><b>Dani</b><em>2,88 €</em></div></div>
+      <div class="card person"><span class="av" style="background:var(--teal)">M</span><div><b>Marta</b><em>2,88 €</em></div></div>
+      <div class="card person"><span class="av" style="background:var(--blue)">A</span><div><b>Álex</b><em>2,88 €</em></div></div>
+    </div>
+    <p class="lead" style="font-size:36px">11,52 € ÷ 4 = 2,88 € cada uno. El coche es de quien conduce; el viaje, de todos.</p>
+  </div>
+  <div class="foot"><div class="brand"><span class="mark"><svg viewBox="-118 -56 1136 1136"><use href="#road" width="1024" height="1024"/></svg></span><span class="word">cop<span class="i">ı</span></span></div><div class="pager"><i></i><i></i><i class="cur"></i><i></i><i></i></div></div>
+</section>
+
+<section class="piece post" id="b4">
+  <div class="over"><span class="road"></span>Paso 3 · Si alguien se baja antes</div>
+  <h2 style="margin-top:48px">Cada uno paga <span class="accent">sus kilómetros.</span></h2>
+  <div class="grow" style="display:flex;flex-direction:column;justify-content:center;gap:48px">
+    <div>
+      <div class="bar">
+        <div style="flex:1;background:var(--primarySoft);color:var(--primaryText)">4 personas · 5,76 €</div>
+        <div style="flex:1;background:var(--raised);color:var(--text)">3 personas · 5,76 €</div>
+      </div>
+      <div class="ticks"><span>km 0</span><span>Marta se baja · km 60</span><span>km 120</span></div>
+    </div>
+    <div class="rows">
+      <div class="card row" style="align-items:center"><div class="grow"><b style="margin:0">Marta</b><span>Solo el primer tramo: 5,76 ÷ 4</span></div><b style="font:800 64px/1 Display">1,44 €</b></div>
+      <div class="card row" style="align-items:center"><div class="grow"><b style="margin:0">Los otros tres</b><span>1,44 € + 5,76 ÷ 3</span></div><b style="font:800 64px/1 Display">3,36 €</b></div>
+    </div>
+  </div>
+  <div class="foot"><div class="brand"><span class="mark"><svg viewBox="-118 -56 1136 1136"><use href="#road" width="1024" height="1024"/></svg></span><span class="word">cop<span class="i">ı</span></span></div><div class="pager"><i></i><i></i><i></i><i class="cur"></i><i></i></div></div>
+</section>
+
+<section class="piece post" id="b5">
+  <div class="over"><span class="road"></span>O que lo haga la app</div>
+  <h2 style="margin-top:48px">COPI hace las cuentas <span class="accent">por ti.</span></h2>
+  <div class="grow rows" style="justify-content:center">
+    <div class="card row"><span class="num">1</span><div><b>Mide los km con el GPS</b><span>Y sabe quién iba en cada tramo.</span></div></div>
+    <div class="card row"><span class="num">2</span><div><b>Peajes y parking con foto</b><span>Sacas foto al ticket y entra en el reparto.</span></div></div>
+    <div class="card row"><span class="num">3</span><div><b>Pagas en un toque</b><span>PayPal o Bizum con el importe ya puesto.</span></div></div>
+  </div>
+  <div style="margin-bottom:56px"><span class="pill" style="font-size:40px;padding:30px 48px">copi-navy.vercel.app <svg width="42" height="42"><use href="#i-arrow"/></svg></span></div>
+  <div class="foot"><div class="brand"><span class="mark"><svg viewBox="-118 -56 1136 1136"><use href="#road" width="1024" height="1024"/></svg></span><span class="word">cop<span class="i">ı</span></span></div><div class="pager"><i></i><i></i><i></i><i></i><i class="cur"></i></div></div>
+</section>
+
+<!-- ============ HISTORIA: encuesta ============ -->
+<section class="piece tall" id="historia-encuesta" style="flex-direction:column;padding:220px 92px 200px">
+  <div class="over"><span class="road"></span>Encuesta</div>
+  <h1 style="margin-top:56px;font-size:128px">¿Quién es el <span class="accent">peor copiloto</span> de tu grupo?</h1>
+  <div class="grow"></div>
+  <div class="foot" style="justify-content:center"><div class="brand"><span class="mark"><svg viewBox="-118 -56 1136 1136"><use href="#road" width="1024" height="1024"/></svg></span><span class="word">cop<span class="i">ı</span></span><span style="font:700 40px/1 Display;color:var(--text2);margin-left:6px">· Toca. Sube. Viaja.</span></div></div>
+</section>
+
+<!-- ============ PORTADAS DE DESTACADAS ============ -->
+<section class="piece tall" id="dest-que-es" style="align-items:center;justify-content:center"><span style="width:560px;height:560px;border-radius:50%;background:var(--primarySoft);color:var(--primary);display:grid;place-items:center"><svg width="300" height="300"><use href="#i-tap"/></svg></span></section>
+<section class="piece tall" id="dest-musica" style="align-items:center;justify-content:center"><span style="width:560px;height:560px;border-radius:50%;background:var(--violetSoft);color:var(--violetText);display:grid;place-items:center"><svg width="300" height="300"><use href="#i-music"/></svg></span></section>
+<section class="piece tall" id="dest-juegos" style="align-items:center;justify-content:center"><span style="width:560px;height:560px;border-radius:50%;background:var(--tealSoft);color:var(--tealText);display:grid;place-items:center"><svg width="300" height="300"><use href="#i-game"/></svg></span></section>
+<section class="piece tall" id="dest-cuentas" style="align-items:center;justify-content:center"><span style="width:560px;height:560px;border-radius:50%;background:var(--greenSoft);color:var(--greenText);display:grid;place-items:center"><svg width="300" height="300"><use href="#i-euro"/></svg></span></section>
+<section class="piece tall" id="dest-equipo" style="align-items:center;justify-content:center"><span style="width:560px;height:560px;border-radius:50%;background:var(--blueSoft);color:var(--blueText);display:grid;place-items:center"><svg width="300" height="300"><use href="#i-users"/></svg></span></section>
+
+<script>
+  // ?s=<id> enseña solo esa pieza (para el render). Sin parámetro, todas una debajo de otra.
+  const id = new URLSearchParams(location.search).get('s');
+  document.querySelectorAll('.piece').forEach((el) => {
+    if (!id || el.id === id) el.classList.add('on');
+  });
+</script>
+</body>
+</html>

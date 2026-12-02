@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<title>COPI · logo</title>
+<style>
+  @font-face { font-family: Display; src: url(fonts/InterDisplay-Black.otf); font-weight: 900; }
+  @font-face { font-family: Display; src: url(fonts/InterDisplay-Bold.otf); font-weight: 700; }
+  @font-face { font-family: Inter; src: url(fonts/Inter-Regular.otf); font-weight: 400; }
+  @font-face { font-family: Inter; src: url(fonts/Inter-SemiBold.otf); font-weight: 600; }
+  :root { --bg: #0B0D10; --surface: #14171C; --text: #F4F3F0; --text2: #A7ABB3; --primary: #FF6B1A; --onPrimary: #160B04; --light: #F3F1ED; --ink: #0E0F11; --border: #232831; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { background: transparent; }
+  .piece { display: none; }
+  .piece.on { display: flex; }
+  svg { display: block; }
+
+  /* Logotipo: «copi» con el punto de la i convertido en marca vial */
+  .word { position: relative; font: 900 1em/1 Display; letter-spacing: -.045em; display: inline-flex; align-items: baseline; }
+  .word .i { position: relative; display: inline-block; }
+  .word .i::after { content: ''; position: absolute; left: 50%; top: .15em; width: .3em; height: .12em; border-radius: .06em; background: var(--primary); transform: translateX(-46%); }
+  .lockup { display: flex; align-items: flex-end; gap: .2em; }
+  .lockup .sym { height: .86em; width: calc(.86em * 631 / 768); margin-bottom: -.035em; }
+</style></head><body>
+
+<!-- El símbolo: una carretera en forma de C con la línea discontinua calada (se ve el fondo).
+     Arco de 260° (abierto 50° arriba y abajo a la derecha), r 280, ancho 200, 9 rayas exactas. -->
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <mask id="lane" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024">
+      <rect width="1024" height="1024" fill="#fff"/>
+      <path d="M692 297.5 A280 280 0 1 0 692 726.5" fill="none" stroke="#000" stroke-width="28" stroke-linecap="round" stroke-dasharray="66 75.2" stroke-dashoffset="103.6"/>
+    </mask>
+    <symbol id="road" viewBox="0 0 1024 1024">
+      <path d="M692 297.5 A280 280 0 1 0 692 726.5" fill="none" stroke="currentColor" stroke-width="200" mask="url(#lane)"/>
+    </symbol>
+  </defs>
+</svg>
+
+<!-- Icono de la app (cuadrado a sangre: Android y las tiendas redondean solas) -->
+<section class="piece" id="icono" style="width:1024px;height:1024px;background:var(--primary)">
+  <svg width="1024" height="1024" viewBox="-118 -56 1136 1136" style="color:var(--surface)"><use href="#road" width="1024" height="1024"/></svg>
+</section>
+
+<!-- Piezas de la app (assets/images). Icono adaptable de Android: el símbolo cabe en el círculo
+     seguro (66 % del lienzo), así que se encuadra con más aire que el icono normal. -->
+<section class="piece" id="app-fondo" style="width:512px;height:512px;background:var(--primary)"></section>
+<section class="piece" id="app-frente" style="width:512px;height:512px"><svg width="512" height="512" viewBox="-407 -338 1700 1700" style="color:var(--surface)"><use href="#road" width="1024" height="1024"/></svg></section>
+<section class="piece" id="app-mono" style="width:432px;height:432px"><svg width="432" height="432" viewBox="-407 -338 1700 1700" style="color:#fff"><use href="#road" width="1024" height="1024"/></svg></section>
+<section class="piece" id="app-splash" style="width:512px;height:512px"><svg width="512" height="512" viewBox="-118 -56 1136 1136" style="color:var(--primary)"><use href="#road" width="1024" height="1024"/></svg></section>
+<section class="piece" id="app-favicon" style="width:480px;height:480px">
+  <div style="width:480px;height:480px;border-radius:110px;background:var(--primary);overflow:hidden"><svg width="480" height="480" viewBox="-118 -56 1136 1136" style="color:var(--surface)"><use href="#road" width="1024" height="1024"/></svg></div>
+</section>
+
+<!-- Icono con esquinas, para presentaciones y la web -->
+<section class="piece" id="icono-redondeado" style="width:1024px;height:1024px">
+  <div style="width:1024px;height:1024px;border-radius:230px;background:var(--primary);overflow:hidden"><svg width="1024" height="1024" viewBox="-118 -56 1136 1136" style="color:var(--surface)"><use href="#road" width="1024" height="1024"/></svg></div>
+</section>
+
+<!-- Foto de perfil de redes (se recorta en círculo: símbolo algo más pequeño) -->
+<section class="piece" id="perfil" style="width:1080px;height:1080px;background:var(--primary);align-items:center;justify-content:center">
+  <svg width="900" height="900" viewBox="-80 0 1024 1024" style="color:var(--surface)"><use href="#road" width="1024" height="1024"/></svg>
+</section>
+
+<!-- Símbolo suelto, fondo transparente -->
+<section class="piece" id="simbolo-naranja" style="width:1024px;height:1024px"><svg width="1024" height="1024" viewBox="-118 -56 1136 1136" style="color:var(--primary)"><use href="#road" width="1024" height="1024"/></svg></section>
+<section class="piece" id="simbolo-blanco" style="width:1024px;height:1024px"><svg width="1024" height="1024" viewBox="-118 -56 1136 1136" style="color:#fff"><use href="#road" width="1024" height="1024"/></svg></section>
+<section class="piece" id="simbolo-negro" style="width:1024px;height:1024px"><svg width="1024" height="1024" viewBox="-118 -56 1136 1136" style="color:var(--ink)"><use href="#road" width="1024" height="1024"/></svg></section>
+
+<!-- Logo horizontal: símbolo + logotipo -->
+<section class="piece" id="horizontal-oscuro" style="width:1600px;height:600px;background:var(--bg);align-items:center;justify-content:center;font-size:300px;color:var(--text)">
+  <div class="lockup"><svg class="sym" viewBox="128 128 631 768" style="color:var(--primary)"><use href="#road" width="1024" height="1024"/></svg><span class="word">cop<span class="i">ı</span></span></div>
+</section>
+<section class="piece" id="horizontal-claro" style="width:1600px;height:600px;background:var(--light);align-items:center;justify-content:center;font-size:300px;color:var(--ink)">
+  <div class="lockup"><svg class="sym" viewBox="128 128 631 768" style="color:var(--primary)"><use href="#road" width="1024" height="1024"/></svg><span class="word">cop<span class="i">ı</span></span></div>
+</section>
+<section class="piece" id="horizontal-transparente" style="width:1600px;height:600px;align-items:center;justify-content:center;font-size:300px;color:var(--text)">
+  <div class="lockup"><svg class="sym" viewBox="128 128 631 768" style="color:var(--primary)"><use href="#road" width="1024" height="1024"/></svg><span class="word">cop<span class="i">ı</span></span></div>
+</section>
+
+<!-- Hoja de marca -->
+<section class="piece" id="hoja" style="width:1920px;height:1080px;background:var(--bg);color:var(--text);font-family:Inter;padding:90px 100px;flex-direction:column;gap:56px">
+  <div style="display:flex;align-items:center;gap:22px;font:600 26px/1 Inter;letter-spacing:.14em;text-transform:uppercase;color:var(--text2)"><span style="width:56px;height:9px;border-radius:5px;background:var(--primary)"></span>COPI · Marca</div>
+  <div style="display:flex;gap:56px;flex:1">
+    <div style="flex:1.25;border-radius:40px;border:2px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:190px;color:var(--text)">
+      <div class="lockup"><svg class="sym" viewBox="128 128 631 768" style="color:var(--primary)"><use href="#road" width="1024" height="1024"/></svg><span class="word">cop<span class="i">ı</span></span></div>
+    </div>
+    <div style="flex:1;display:grid;grid-template-columns:1fr 1fr;gap:28px">
+      <div style="border-radius:40px;background:var(--primary);display:flex;align-items:center;justify-content:center"><svg width="250" height="250" viewBox="-118 -56 1136 1136" style="color:var(--surface)"><use href="#road" width="1024" height="1024"/></svg></div>
+      <div style="border-radius:40px;background:var(--light);display:flex;align-items:center;justify-content:center"><svg width="250" height="250" viewBox="-118 -56 1136 1136" style="color:var(--primary)"><use href="#road" width="1024" height="1024"/></svg></div>
+      <div style="border-radius:40px;background:var(--surface);border:2px solid var(--border);display:flex;align-items:center;justify-content:center"><svg width="250" height="250" viewBox="-118 -56 1136 1136" style="color:#fff"><use href="#road" width="1024" height="1024"/></svg></div>
+      <div style="border-radius:40px;background:var(--surface);border:2px solid var(--border);display:flex;align-items:center;justify-content:center;gap:34px">
+        <div style="width:150px;height:150px;border-radius:34px;background:var(--primary);overflow:hidden"><svg width="150" height="150" viewBox="-118 -56 1136 1136" style="color:var(--surface)"><use href="#road" width="1024" height="1024"/></svg></div>
+        <div style="width:72px;height:72px;border-radius:17px;background:var(--primary);overflow:hidden"><svg width="72" height="72" viewBox="-118 -56 1136 1136" style="color:var(--surface)"><use href="#road" width="1024" height="1024"/></svg></div>
+        <div style="width:36px;height:36px;border-radius:9px;background:var(--primary);overflow:hidden"><svg width="36" height="36" viewBox="-118 -56 1136 1136" style="color:var(--surface)"><use href="#road" width="1024" height="1024"/></svg></div>
+      </div>
+    </div>
+  </div>
+  <div style="display:flex;gap:28px;font:600 24px/1.3 Inter">
+    <div style="display:flex;align-items:center;gap:18px"><span style="width:56px;height:56px;border-radius:16px;background:#FF6B1A"></span><span style="white-space:nowrap">Naranja señal<br><span style="color:var(--text2);font-weight:400">#FF6B1A</span></span></div>
+    <div style="display:flex;align-items:center;gap:18px;margin-left:40px"><span style="width:56px;height:56px;border-radius:16px;background:#14171C;border:2px solid var(--border)"></span><span>Asfalto<br><span style="color:var(--text2);font-weight:400">#14171C</span></span></div>
+    <div style="display:flex;align-items:center;gap:18px;margin-left:40px"><span style="width:56px;height:56px;border-radius:16px;background:#0B0D10;border:2px solid var(--border)"></span><span>Noche<br><span style="color:var(--text2);font-weight:400">#0B0D10</span></span></div>
+    <div style="display:flex;align-items:center;gap:18px;margin-left:40px"><span style="width:56px;height:56px;border-radius:16px;background:#F4F3F0"></span><span>Tiza<br><span style="color:var(--text2);font-weight:400">#F4F3F0</span></span></div>
+    <div style="margin-left:auto;align-self:center;color:var(--text2);font-weight:400">La C es una curva de carretera; la línea discontinua, la marca vial de la app.</div>
+  </div>
+</section>
+
+<script>
+  const id = new URLSearchParams(location.search).get('s');
+  document.querySelectorAll('.piece').forEach((el) => { if (!id || el.id === id) el.classList.add('on'); });
+</script>
+</body></html>

@@ -36,9 +36,10 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   userInterfaceStyle: 'automatic',
   android: {
     package: 'es.uco.copi',
-    // Logo: una «C» naranja (#FF6A1A) sobre negro (scripts/logo.py).
+    // Logo: la «C» de carretera en asfalto sobre naranja. Los PNG salen de
+    // marketing/marca/fuente (bash marketing/marca/fuente/render.sh).
     adaptiveIcon: {
-      backgroundColor: '#000000',
+      backgroundColor: '#FF6B1A',
       foregroundImage: './assets/images/android-icon-foreground.png',
       backgroundImage: './assets/images/android-icon-background.png',
       monochromeImage: './assets/images/android-icon-monochrome.png',
@@ -65,7 +66,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     [
       'expo-splash-screen',
       {
-        backgroundColor: '#000000',
+        backgroundColor: '#0B0D10',
         image: './assets/images/splash-icon.png',
         imageWidth: 120,
       },
@@ -75,7 +76,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       'expo-notifications',
       {
         icon: './assets/images/android-icon-monochrome.png',
-        color: '#FF6A1A',
+        color: '#FF6B1A',
         defaultChannel: 'avisos',
       },
     ],
