@@ -7,6 +7,7 @@ import { useEffect, type ReactNode } from 'react';
 
 import { AuthProvider } from '@/context/AuthProvider';
 import { usePushNotifications } from '@/hooks/usePushNotifications';
+import { trackVisitFromUrl } from '@/services/analytics/visits';
 import { ThemeProvider, fonts, useTheme } from '@/theme';
 import { useWebStyles } from '@/theme/webStyles';
 // Registra la tarea de GPS en segundo plano al arrancar (Android la necesita definida antes de usarla).
@@ -50,6 +51,10 @@ function ThemedStack(): ReactNode {
   useWebStyles(colors.primaryText, colors.primarySoft);
   // Notificaciones push (#36): token de este móvil y abrir la pantalla del aviso tocado.
   usePushNotifications();
+  // Plan de redes: apunta de qué red viene quien abre la web (?utm_source=…), una vez al entrar.
+  useEffect(() => {
+    void trackVisitFromUrl();
+  }, []);
 
   // Fondo de la ventana (se ve un instante al cambiar de pantalla) del color del tema.
   useEffect(() => {

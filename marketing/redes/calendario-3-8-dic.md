@@ -179,6 +179,20 @@ Gancho: «Volvemos del puente (y nadie discute por la música)».
 
 > Maletas, pegatina y a casa. Música votada, la hora de llegada en el mapa y la gasolina repartida al llegar. ¿Y vosotros cómo volvéis? Enlace en la bio. #COPI #puente #volveracasa #viajesencoche #estudiantes
 
+## Cifras
+
+Las visitas por red se cuentan solas desde los enlaces con `?utm_source=` (una por persona, red y día, sin datos personales). Para verlas, en Supabase → SQL Editor:
+
+```sql
+select * from public.visit_stats('2026-12-03');
+```
+
+Los viajes reales hechos con COPI desde el 3 de diciembre:
+
+```sql
+select count(*) from public.sessions where started_at >= '2026-12-03' and not is_demo;
+```
+
 ## Después del 8
 
 No hay más publicaciones programadas. Siguen contando las cifras (visitas por red, reproducciones, viajes reales) hasta la demo. Si queréis cerrar con un post de resultados o con historias del día de la demo, se añaden aparte.
