@@ -8,7 +8,7 @@ Trabajo de Sistemas Móviles (Universidad de Córdoba). COPI convierte un coche 
 
 ## Qué hace
 
-- **Entrar sin registrarse**: tocar la pegatina NFC del coche (Android abre la app; iPhone, la web) o escanear el QR. Bienvenida, nombre y personaje, asiento y, si la sala es cerrada, espera de aprobación.
+- **Entrar sin registrarse**: tocar la pegatina NFC del coche (abre la app en Android y en iPhone; sin la app, la web) o escanear el QR. Bienvenida, nombre y personaje, asiento y, si la sala es cerrada, espera de aprobación.
 - **Sala en vivo**: quién va en cada asiento y quién está conectado, copiloto que gestiona la sala, «Pedir parada» y «Bajarme del coche» tocando la pegatina.
 - **Música con YouTube dentro de COPI**: cola compartida, votos para saltar, turnos de DJ y control desde Música. Suena en el Modo conductor y nadie inicia sesión.
 - **Juegos**: salas de juego a las que se une quien quiere.
@@ -98,6 +98,10 @@ Hay que recompilar solo al añadir un paquete nativo o cambiar `app.config.ts`. 
 2. Pégala en `public/.well-known/assetlinks.json` (si alguien del equipo tiene otra distinta, añadid todas a la lista) y vuelve a publicar la web.
 3. Comprueba en el móvil: `adb shell pm verify-app-links --re-verify es.uco.copi` y `adb shell pm get-app-links es.uco.copi` (debe salir `verified`).
 4. Prueba sin pegatina: `adb shell am start -a android.intent.action.VIEW -d "https://<dominio>/c/DEMO2345"`.
+
+### 5 bis. App de iPhone
+
+La misma app compila para iPhone. Con la cuenta de pago de Apple (99 $/año) se compila en la nube con EAS, sin Mac (`eas build -p ios --profile iphone`), y lee la pegatina igual que en Android. Con un Apple ID gratis hace falta un Mac con Xcode, no hay NFC y la app dura 7 días instalada. Pasos en [docs/ios.md](docs/ios.md).
 
 ### 6. Pegatina NFC
 

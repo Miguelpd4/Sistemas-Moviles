@@ -9,7 +9,10 @@ import { supabase } from '@/services/supabase/client';
  * Notificaciones push (#36) en Android: canal «avisos», permiso, token de FCM guardado en
  * Supabase (RPC register_push_token) y la pantalla que abre cada aviso al tocarlo.
  * Los avisos los manda la Edge Function send-push; en la web se usa push.web.ts.
+ * En iPhone no se activan: el token sería de APNs y send-push solo habla con FCM (docs/ios.md).
  */
+
+const IPHONE = Platform.OS === 'ios';
 
 type Notifications = typeof import('expo-notifications');
 
@@ -76,6 +79,7 @@ async function saveToken(token: string): Promise<void> {
 
 /** Estado para Perfil. */
 export async function getPushStatus(): Promise<PushStatus> {
+  if (IPHONE) return 'no_disponible_iphone';
   const module = await notifications().catch(() => null);
   if (module === null) return 'sin_configurar';
   if (await isOff()) return 'desactivadas';
@@ -86,6 +90,7 @@ export async function getPushStatus(): Promise<PushStatus> {
 
 /** «Activar»: pide el permiso, guarda el token y deja de estar apagada. */
 export async function enablePush(): Promise<PushStatus> {
+  if (IPHONE) return 'no_disponible_iphone';
   const module = await notifications();
   await module.setNotificationChannelAsync(CHANNEL, {
     name: 'Avisos del viaje',
@@ -107,6 +112,7 @@ export async function enablePush(): Promise<PushStatus> {
 
 /** Quita el token de este móvil en Supabase (sin tocar la preferencia). */
 export async function forgetPushToken(): Promise<void> {
+  if (IPHONE) return;
   const module = await notifications().catch(() => null);
   const token = currentToken ?? (module ? await deviceToken(module).catch(() => null) : null);
   if (token === null) return;
@@ -127,6 +133,7 @@ export async function disablePush(): Promise<PushStatus> {
  * o es otra cuenta). Si FCM cambia el token, lo vuelve a guardar. Devuelve cómo dejar de escuchar.
  */
 export async function syncPushToken(): Promise<() => void> {
+  if (IPHONE) return () => undefined;
   const module = await notifications().catch(() => null);
   if (module === null || (await isOff())) return () => undefined;
   const permission = await module.getPermissionsAsync();

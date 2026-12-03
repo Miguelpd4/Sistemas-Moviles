@@ -12,7 +12,7 @@ type Props = {
   onRetry: () => void;
 };
 
-/** Hoja inferior mientras se espera la pegatina (solo Android con NFC). */
+/** Hoja inferior mientras se espera la pegatina (Android con NFC; en iPhone, solo para los errores). */
 export function ScanSheet({ visible, scanning, error, onCancel, onRetry }: Props) {
   const { colors } = useTheme();
   const styles = useStyles(makeStyles);

@@ -49,9 +49,10 @@ export function urlFromNotification(request: unknown): string | null {
 
 /**
  * activadas · desactivadas (por la persona o sin permiso aún) · denegadas (el sistema no deja
- * volver a pedir el permiso) · no_disponible (web) · sin_configurar (APK compilado sin Firebase).
+ * volver a pedir el permiso) · no_disponible (web) · sin_configurar (APK compilado sin Firebase) ·
+ * no_disponible_iphone (app de iPhone: los avisos salen por FCM y en iPhone harían falta APNs).
  */
-export type PushStatus = 'activadas' | 'desactivadas' | 'denegadas' | 'no_disponible' | 'sin_configurar';
+export type PushStatus = 'activadas' | 'desactivadas' | 'denegadas' | 'no_disponible' | 'sin_configurar' | 'no_disponible_iphone';
 
 /** Lo que dice Perfil de cada estado. */
 export function pushStatusText(status: PushStatus): string {
@@ -64,6 +65,8 @@ export function pushStatusText(status: PushStatus): string {
       return 'Las notificaciones de COPI están bloqueadas. Actívalas en los ajustes del móvil.';
     case 'no_disponible':
       return 'En la web no llegan notificaciones con la página cerrada. Los avisos de partida sí salen dentro de la sala.';
+    case 'no_disponible_iphone':
+      return 'En iPhone todavía no llegan notificaciones con COPI cerrada. Los avisos de partida sí salen dentro de la sala.';
     case 'sin_configurar':
       return 'Esta versión de COPI se compiló sin Firebase (falta google-services.json), así que no puede recibir notificaciones.';
   }
