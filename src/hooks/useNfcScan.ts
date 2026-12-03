@@ -16,14 +16,14 @@ type NfcScan = {
 };
 
 export function useNfcScan(): NfcScan {
-  const [supported, setSupported] = useState<boolean | null>(Platform.OS === 'android' ? null : false);
+  const [supported, setSupported] = useState<boolean | null>(Platform.OS === 'web' ? false : null);
   const [scanning, setScanning] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const mounted = useRef(true);
 
   useEffect(() => {
     mounted.current = true;
-    if (Platform.OS === 'android') {
+    if (Platform.OS !== 'web') {
       void isNfcSupported().then((value) => {
         if (mounted.current) setSupported(value);
       });

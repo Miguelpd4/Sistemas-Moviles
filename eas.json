@@ -1,0 +1,32 @@
+{
+  "cli": {
+    "version": ">= 16.0.0",
+    "appVersionSource": "local"
+  },
+  "build": {
+    "base": {
+      "env": {
+        "EXPO_PUBLIC_SUPABASE_URL": "https://dytieuiyvrsejwvcvirh.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY": "sb_publishable_9UFYNcSgH3SPGTAdgTUmsQ_3nrgTkUj",
+        "EXPO_PUBLIC_WEB_URL": "https://copi-navy.vercel.app"
+      }
+    },
+    "iphone": {
+      "extends": "base",
+      "distribution": "internal"
+    },
+    "iphone-simulador": {
+      "extends": "base",
+      "ios": {
+        "simulator": true
+      }
+    },
+    "apk": {
+      "extends": "base",
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      }
+    }
+  }
+}

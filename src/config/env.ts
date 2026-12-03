@@ -6,6 +6,7 @@ const values = {
   EXPO_PUBLIC_SUPABASE_URL: process.env.EXPO_PUBLIC_SUPABASE_URL,
   EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
   EXPO_PUBLIC_WEB_URL: process.env.EXPO_PUBLIC_WEB_URL,
+  EXPO_PUBLIC_IOS_FREE_TEAM: process.env.EXPO_PUBLIC_IOS_FREE_TEAM,
 };
 
 type EnvName = keyof typeof values;
@@ -23,4 +24,6 @@ export const env = {
   supabaseKey: required('EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY'),
   /** https://<dominio de Vercel>, sin barra final. */
   webUrl: required('EXPO_PUBLIC_WEB_URL').replace(/\/+$/, ''),
+  /** iPhone compilado con un Apple ID gratis: Apple no deja leer NFC (docs/ios.md). Opcional. */
+  iosFreeTeam: values.EXPO_PUBLIC_IOS_FREE_TEAM?.trim() === '1',
 };

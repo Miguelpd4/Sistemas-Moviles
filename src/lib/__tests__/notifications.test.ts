@@ -28,6 +28,7 @@ describe('notificaciones push', () => {
     expect(pushStatusText('activadas')).toMatch(/aunque tengas COPI cerrada/);
     expect(pushStatusText('denegadas')).toMatch(/ajustes del móvil/);
     expect(pushStatusText('no_disponible')).toMatch(/web/);
+    expect(pushStatusText('no_disponible_iphone')).toMatch(/iPhone/);
     expect(pushStatusText('sin_configurar')).toMatch(/google-services\.json/);
   });
 });

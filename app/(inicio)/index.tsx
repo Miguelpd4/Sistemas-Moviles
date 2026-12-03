@@ -102,7 +102,7 @@ export default function InicioScreen() {
 
   const join = () => {
     setError(null);
-    if (Platform.OS === 'android' && nfc.supported) {
+    if (Platform.OS !== 'web' && nfc.supported) {
       void scan();
     } else {
       setShowJoinHelp((visible) => !visible);
@@ -268,7 +268,14 @@ export default function InicioScreen() {
         </AppText>
       </View>
 
-      <ScanSheet visible={showScan} scanning={nfc.scanning} error={nfc.error} onCancel={closeScan} onRetry={() => void scan()} />
+      <ScanSheet
+        // En iPhone la espera la enseña la hoja del sistema: la nuestra solo sale si hay un error.
+        visible={showScan && (Platform.OS !== 'ios' || (nfc.error !== null && !nfc.scanning))}
+        scanning={nfc.scanning}
+        error={nfc.error}
+        onCancel={closeScan}
+        onRetry={() => void scan()}
+      />
     </Screen>
   );
 }

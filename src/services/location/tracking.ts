@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
-import { Linking } from 'react-native';
+import { Linking, Platform } from 'react-native';
 
 import type { GeoPoint } from '@/lib/distance';
 import { AppError } from '@/lib/errors';
@@ -83,7 +83,9 @@ export async function requestTrackingPermissions(): Promise<void> {
   const background = await Location.requestBackgroundPermissionsAsync();
   if (!background.granted) {
     throw new AppError(
-      'Para medir el viaje con la pantalla apagada, elige «Permitir todo el tiempo» en los permisos de ubicación de Copi.',
+      Platform.OS === 'ios'
+        ? 'Para medir el viaje con la pantalla apagada, elige «Siempre» en Ajustes → COPI → Ubicación.'
+        : 'Para medir el viaje con la pantalla apagada, elige «Permitir todo el tiempo» en los permisos de ubicación de Copi.',
       { code: 'BACKGROUND_DENIED' },
     );
   }
@@ -109,6 +111,10 @@ export async function startTracking(): Promise<void> {
     timeInterval: 5000,
     distanceInterval: 15,
     pausesUpdatesAutomatically: false,
+    // iPhone: barra azul mientras mide y GPS de navegación en coche.
+    showsBackgroundLocationIndicator: true,
+    activityType: Location.ActivityType.AutomotiveNavigation,
+    // Android: notificación fija mientras mide.
     foregroundService: {
       notificationTitle: 'Copi está midiendo el viaje',
       notificationBody: 'Toca para volver a Copi',

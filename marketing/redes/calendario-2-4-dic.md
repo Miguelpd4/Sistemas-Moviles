@@ -17,24 +17,39 @@ Enlaces según la red:
 - Instagram: `copi-navy.vercel.app/?utm_source=instagram`
 - WhatsApp: `copi-navy.vercel.app/?utm_source=whatsapp`
 
-## Ya programado en Metricool (2 dic)
+## Programado en Metricool (versión final, 2 dic por la noche)
 
-14 publicaciones, todas con publicación automática salvo la encuesta:
+El teaser «No toques esta pegatina» salió el 2 a las 18:40 en las tres redes. Después se empezó de nuevo: 18 vídeos con pantallas de la app y **música propia** (`marketing/redes/video/app/`, sin derechos de terceros), más los carruseles y las historias. Los vídeos van en TikTok, Reel de Instagram y YouTube Short a la vez. Todo se publica solo, salvo la encuesta. «Así se entra» y «¿Cuánto te debo?» (con el ritmo antiguo) se quedan en borrador en Metricool.
 
 | Día | Hora | Red | Pieza |
 | --- | --- | --- | --- |
-| mié 2 | 20:00 | Instagram | Carrusel «Cómo repartir la gasolina» |
-| mié 2 | 20:15 | Instagram | Carrusel «5 estudiantes, 1 coche» |
-| mié 2 | 20:30 | Instagram | «Toca. Sube. Viaja.» |
-| mié 2 | 20:40–20:44 | Instagram | Las 5 portadas de destacadas, como historias |
-| mié 2 | 21:00 | TikTok | Carrusel «5 estudiantes, 1 coche» (con música automática) |
-| mié 2 | 21:30 | TikTok + IG + YouTube | V1 Teaser «No toques esta pegatina» |
-| jue 3 | 13:00 | TikTok | Carrusel «Cómo repartir la gasolina» (con música automática) |
-| jue 3 | 19:00 | TikTok + IG + YouTube | «Así se entra» |
+| mié 2 | 21:30 | TikTok + IG + YouTube | «Esto es COPI» (presentación) |
+| mié 2 | 21:45 | Instagram | Carrusel «5 estudiantes, 1 coche» |
+| mié 2 | 21:50–21:54 | IG historias | Las 5 portadas de destacadas |
+| mié 2 | 22:15 | TikTok | Carrusel «5 estudiantes, 1 coche» (música automática) |
+| mié 2 | 22:30 | TikTok + IG + YouTube | «Tipos de pasajero» |
+| mié 2 | 23:15 | TikTok + IG + YouTube | «¿Podemos parar? Me meo» |
+| jue 3 | 09:00 | TikTok + IG + YouTube | «Entrar en un coche en 3 segundos» |
+| jue 3 | 11:00 | TikTok + IG + YouTube | «¿Cuánto falta?» |
+| jue 3 | 12:00 | TikTok | Carrusel «Cómo repartir la gasolina» (música automática) |
+| jue 3 | 13:30 | TikTok + IG + YouTube | «El DJ del coche» |
+| jue 3 | 15:30 | TikTok + IG + YouTube | «Pagaste tú el peaje…» |
+| jue 3 | 17:00 | TikTok + IG + YouTube | «Adivina la canción» |
+| jue 3 | 19:00 | Instagram | Carrusel «Cómo repartir la gasolina» |
+| jue 3 | 19:30 | TikTok + IG + YouTube | «Bingo de carretera» |
+| jue 3 | 20:30 | TikTok + IG + YouTube | «¿Quién es más probable que…?» |
 | jue 3 | 21:30 | IG historia | Encuesta: llega un aviso a la app de Metricool para publicarla a mano y poner la pegatina |
-| vie 4 | 12:00 | TikTok + IG + YouTube | V4 «¿Cuánto te debo?» |
+| jue 3 | 22:15 | TikTok + IG + YouTube | «El Bizum que nunca llega» |
+| jue 3 | 23:00 | TikTok + IG + YouTube | «¿Cogemos paraguas?» (el tiempo al llegar) |
+| vie 4 | 09:00 | TikTok + IG + YouTube | «¿A qué hora llegamos? Apuesta» |
+| vie 4 | 11:00 | TikTok + IG + YouTube | «¿Cuántos km llevamos juntos?» |
+| vie 4 | 12:00 | Instagram | «Toca. Sube. Viaja.» |
+| vie 4 | 13:30 | TikTok + IG + YouTube | «Si te bajas antes, pagas tus km» |
+| vie 4 | 16:00 | TikTok + IG + YouTube | «Si conduces, ni tocar el móvil» |
+| vie 4 | 18:30 | TikTok + IG + YouTube | «El Wrapped de nuestro viaje» |
+| vie 4 | 21:00 | TikTok + IG + YouTube | «Nos vamos de puente» (cierre) |
 
-Falta programar los vídeos que se graban el jueves (V2, V3, V5–V9): en cuanto estén, pasadme los archivos o un enlace de Google Drive o Dropbox.
+Los vídeos están en `public/redes/videos/` (la web los sirve en `/redes/videos/…`). Las canciones famosas no se pueden poner por la API: el catálogo de música de Instagram exige una cuenta de empresa conectada a una página de Facebook, y meterlas en el MP4 haría que las redes silenciaran el vídeo.
 
 ## Resumen
 

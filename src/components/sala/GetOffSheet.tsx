@@ -1,6 +1,6 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 
 import { AppText, Button, Notice, Sheet } from '@/components/ui';
 import { useNfcScan } from '@/hooks/useNfcScan';
@@ -25,7 +25,7 @@ type Props = {
 type Step = 'confirmar' | 'leyendo' | 'hecho';
 
 /**
- * «Bajarme» (#30): en Android se toca la pegatina del coche para confirmar que te bajas (si no
+ * «Bajarme» (#30): en Android y en iPhone se toca la pegatina del coche para confirmar que te bajas (si no
  * funciona, «Bajarme sin la pegatina»); en la web o sin NFC, basta con confirmar.
  */
 export function GetOffSheet({ visible, sessionId, carCode, started, viaSticker, onClose, onDone }: Props) {
@@ -92,7 +92,9 @@ export function GetOffSheet({ visible, sessionId, carCode, started, viaSticker, 
       title={viaSticker ? '¿Te bajas del coche?' : 'Bajarme del coche'}
       description={
         step === 'leyendo'
-          ? 'Acerca la parte de atrás del móvil a la pegatina del coche y mantenlo quieto.'
+          ? Platform.OS === 'ios'
+            ? 'Acerca la parte de arriba del iPhone a la pegatina del coche y mantenlo quieto.'
+            : 'Acerca la parte de atrás del móvil a la pegatina del coche y mantenlo quieto.'
           : viaSticker
             ? 'Has tocado la pegatina del coche en el que vas. Si te bajas, dejas tu asiento libre.'
             : withSticker

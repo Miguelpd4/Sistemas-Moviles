@@ -8,7 +8,7 @@ export async function isNfcSupported(): Promise<boolean> {
 }
 
 export async function readCarCode(): Promise<string> {
-  throw new AppError('La lectura de pegatinas desde la app solo está disponible en Android.', { code: 'NFC_UNSUPPORTED' });
+  throw new AppError('La lectura de pegatinas desde la app solo está disponible en la app de Android o iPhone.', { code: 'NFC_UNSUPPORTED' });
 }
 
 export async function cancelRead(): Promise<void> {
