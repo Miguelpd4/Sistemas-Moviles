@@ -75,8 +75,42 @@ El código está y `send-push` responde, pero hasta que no se configura Firebase
 - Jest: `lobby`, `genres`, `adivinaCancion`, `llegada`, `bingo`, `matriculas`, `trivial`, `ranking`, `history`, `stats`, `memories`, `wrapped`, `shareCard`, `gameInvites`, `notifications` y `voice`, entre otras: 363 pruebas en verde en todo el proyecto.
 - pgTAP: `juegos_camino` (16), `bingo` (12), `recuerdos` (9), `ranking` (8), `kilometro_de_oro` (14), `salir_juego` (11), `adivina_genero` (9), `musicales_10s` (10), `salas_de_juego` (13) y `notificaciones_push` (16). Todas pasadas contra el proyecto remoto dentro de una transacción que se deshace.
 
+## Resultados de las pruebas (15 dic, parte de la #38)
+
+Medido para la memoria (`docs/memoria/`). Falta la sesión con 5 personas, la batería y el arranque en Android.
+
+- **Calidad**: `npm run typecheck` y `npm run lint` sin errores; Jest 49 ficheros y 370 pruebas en verde (15 s). Cobertura de `src/lib`: 93,6 % de sentencias, 85,5 % de ramas, 96,9 % de funciones y 96,2 % de líneas.
+- **Web** (exportación de producción, Chromium emulando un Pixel 7, 3 ejecuciones, sin Supabase):
+
+  | Perfil | Primer pintado | Interfaz visible | Descarga | Memoria JS |
+  | --- | --- | --- | --- | --- |
+  | WiFi (30 Mbit/s, 20 ms) | 1,19–1,26 s | 1,28–1,36 s | 2,69 MB | 18–19 MB |
+  | 4G (16 Mbit/s, 150 ms, CPU ×4) | 2,82–2,88 s | 3,12–3,18 s | 2,69 MB | 17 MB |
+
+  El JS inicial ocupa 2,79 MB (703 KB comprimido).
+- **GPS en viajes reales** (`trip_points`, hora local):
+
+  | Viaje | Ocupantes | Puntos | Distancia | Precisión (mediana · p90) | Muestreo |
+  | --- | --- | --- | --- | --- | --- |
+  | 4 dic, 11:38, con destino | 3 | 3.852 | 12,4 km | 9,6 m · 18,6 m | 5 s |
+  | 4 dic, 20:26 | 2 | 322 | 4,48 km en 6 min | 5,0 m · 5,0 m | 1 s |
+  | 3 dic, 22:34, con destino | 3 | 755 | 1,5 km | 16,3 m · 37,1 m | 1 s |
+
+  En el segundo, la distancia guardada (4.476 m) y la suma de todos los puntos (4.485 m) difieren un 0,2 %.
+- **Incidencia**: el viaje del 4 dic a las 11:38 no se finalizó y el móvil del conductor siguió subiendo puntos hasta las 06:09 del día siguiente (unas 18,5 h; el viaje sigue `en_curso`). Propuesta: avisar o finalizar solo tras un rato parado cerca del destino, y no contar en el reparto los puntos de después de llegar.
+- **Juegos**: mediana desde que empieza la ronda hasta cada respuesta: 6,8 s en «Adivina la canción» (50 respuestas), 7,2 s en «¿Quién es más probable…?» (46), 10,6 s en el Trivial (12) y 14,6 s en el Bingo (7).
+- **Uso registrado** (13 nov–7 dic): 41 viajes (39 finalizados), 21 usuarios distintos, hasta 5 ocupantes; 107 rondas de juego en 22 salas; 38 canciones sonaron enteras y 30 se saltaron; 6 pagos, 5 marcados como pagados. `web_visits` no tiene ninguna visita: revisar si el contador de la campaña funciona.
+- **Security Advisor** (15 dic): los avisos son decisiones de diseño (pasajeros anónimos, RPC *security definer*), salvo dos mejoras: activar la protección de contraseñas filtradas en Auth y añadir 4 índices a claves ajenas.
+
 ## Retrospectiva
 
+> Borrador con lo que se ve en el repositorio. El equipo lo confirma o lo cambia en la reunión.
+
 - Qué fue bien:
+  - Propuesta: adelantar el MVP dejó todo el sprint para pulir y probar; el plan se cumplió con margen.
+  - Propuesta: typecheck, lint y pruebas siguieron en verde todo el proyecto (370 Jest y 310 pgTAP).
 - Qué mejorar:
+  - Propuesta: la prueba con usuarios se dejó para el final aunque la acción del Sprint 3 pedía fijarla al principio.
+  - Propuesta: lo que depende de cuentas personales (Firebase) se quedó sin configurar.
 - Conclusiones del proyecto:
+  - Propuesta: validar pronto las dependencias externas (Spotify) y construir el núcleo con RLS y pruebas desde el Sprint 1 fueron las decisiones que más ayudaron.
